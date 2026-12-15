@@ -298,3 +298,110 @@ export function ChartFrame({ title, value, unit, caption, children, axis }) {
     </div>
   )
 }
+
+/* ---------------------------------------------------------------- Toolbar -- */
+// The bar a pushed page carries: a way back, the page's name, and at most one action.
+// The screens reached from a tab keep the collapsing large title; a page you arrive at
+// from another page gets this instead, so the two are never confused.
+export function Toolbar({ title, onBack, action, sub }) {
+  return (
+    <div className="ax-pushedbar">
+      <button type="button" className="ax-pushedbar__back" onClick={onBack}>
+        <Icon name="chevronLeft" />
+        <span>Back</span>
+      </button>
+      <div className="ax-pushedbar__title">
+        <span>{title}</span>
+        {sub ? <small>{sub}</small> : null}
+      </div>
+      <div className="ax-pushedbar__action">{action}</div>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------ ActionSheet -- */
+// A sheet of actions for one thing, each row a sentence, with Cancel last and apart.
+// The same component on the desktop reads as a menu of the same actions.
+export function ActionSheet({ title, items, onPick, onCancel, inline }) {
+  const body = (
+    <div className={'ax-actionsheet__panel' + (inline ? ' is-inline' : '')}>
+      {title ? <p className="ax-actionsheet__title">{title}</p> : null}
+      <div className="ax-actionsheet__list">
+        {items.map(it => (
+          <button key={it.value ?? it.label} type="button" disabled={it.disabled}
+            className={'ax-actionsheet__item' + (it.tone === 'destructive' ? ' is-destructive' : '')}
+            onClick={() => onPick?.(it.value ?? it.label)}>
+            {it.icon ? <Icon name={it.icon} /> : null}
+            <span>{it.label}</span>
+          </button>
+        ))}
+      </div>
+      {onCancel ? <button type="button" className="ax-actionsheet__cancel" onClick={onCancel}>Cancel</button> : null}
+    </div>
+  )
+  if (inline) return <div className="ax-actionsheet is-inline">{body}</div>
+  return (
+    <div className="ax-actionsheet">
+      <div className="ax-actionsheet__scrim" onClick={onCancel} />
+      {body}
+    </div>
+  )
+}
+
+/* ---------------------------------------------------------------- SetRow --- */
+// One set in a workout: which set it is, what was lifted, and whether it is done. The
+// number is the rail; the weight and reps are the data; the circle is the one control.
+export function SetRow({ index, weight, reps, unit = 'kg', done, onToggle, note }) {
+  return (
+    <div className={'ax-setrow' + (done ? ' is-done' : '')}>
+      <span className="ax-setrow__index">{index}</span>
+      <button type="button" className="ax-setrow__data" onClick={onToggle}>
+        <span className="ax-setrow__weight">{weight}<small>{unit}</small></span>
+        <span className="ax-setrow__times">×</span>
+        <span className="ax-setrow__reps">{reps}</span>
+        {note ? <span className="ax-setrow__note">{note}</span> : null}
+      </button>
+      <button type="button" className={'ax-setrow__check' + (done ? ' is-on' : '')} onClick={onToggle}
+        aria-pressed={done ? 'true' : 'false'} aria-label={done ? 'Set done' : 'Mark set done'}>
+        <Icon name="check" />
+      </button>
+    </div>
+  )
+}
+
+/* ----------------------------------------------------------- WorkoutCard --- */
+// A workout as it appears in a list: its name, the line that says what it is, how far
+// through it you are, and the one action.
+export function WorkoutCard({ title, meta, progress, action = 'Start', onAction, glyph = 'dumbbell' }) {
+  return (
+    <div className="ax-workoutcard">
+      <span className="ax-workoutcard__glyph"><Icon name={glyph} /></span>
+      <div className="ax-workoutcard__text">
+        <span className="ax-workoutcard__title">{title}</span>
+        <span className="ax-workoutcard__meta">{meta}</span>
+        {progress != null ? <span className="ax-workoutcard__bar"><Bar value={progress} label={title} /></span> : null}
+      </div>
+      {onAction ? <Button variant="prominent" size="small" onClick={onAction}>{action}</Button> : null}
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------- RestTimer --- */
+// The rest between sets: the time left is the biggest thing on the screen, and the two
+// things you might do about it are under it. `progress` is 0 to 1 of the rest spent.
+export function RestTimer({ remaining, progress = 0, onAdd, onSkip, label = 'Rest' }) {
+  const m = Math.floor(Math.max(0, remaining) / 60)
+  const s = Math.max(0, remaining) % 60
+  const time = m + ':' + String(s).padStart(2, '0')
+  return (
+    <div className="ax-resttimer">
+      <span className="ax-resttimer__label">{label}</span>
+      <span className="ax-resttimer__time" role="timer">{time}</span>
+      <span className="ax-resttimer__bar"><Bar value={progress} label={label} /></span>
+      <div className="ax-resttimer__actions">
+        {onAdd ? <Button variant="bordered" size="small" onClick={onAdd}>+15s</Button> : null}
+        {onSkip ? <Button variant="bordered" size="small" onClick={onSkip}>Skip</Button> : null}
+      </div>
+    </div>
+  )
+}

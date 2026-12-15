@@ -210,8 +210,10 @@ first, with its states.
 
 Built: `Button` (prominent, bordered, tinted, destructive, glass, three sizes, idle,
 pressed, disabled), `Group`, `Row`, `SectionHead`, `Toggle`, `Segmented`, `Tag`, `Bar`,
-`SearchField`, `Value`, `Empty`, `Sheet`, `Alert`, `Menu`, `Picker`, `Slider`, `Stepper`,
-`DateField`, `Spinner`, `Skeleton`, `ChartFrame`.
+`SearchField`, `Value`, `Empty`, `Sheet`, `Alert`, `ActionSheet`, `Menu`, `Picker`,
+`Slider`, `Stepper`, `DateField`, `Spinner`, `Skeleton`, `ChartFrame`, `Toolbar` for a
+pushed page, and the first three domain components: `SetRow`, `WorkoutCard` and
+`RestTimer`.
 
 Every component can be seen at once on the gallery page, which is reachable only by
 typing it: `#/kit` in the app's own URL, with `?theme=dark` or `?theme=light`,
@@ -230,9 +232,11 @@ the gallery shows each variant rather than settling one.
 ![The component set, desktop](screenshots/kit-dark-mac-1512x993.png)
 ![The component set, desktop with the 15 px body](screenshots/kit-body15-mac-1512x993.png)
 
-Still to build: the share sheet, the navigation components still missing (a toolbar for
-pushed pages), and the domain components at the end of this section. They arrive with the
-screens that need them, and each one is added to the gallery in the same pass.
+![The domain components](screenshots/kit-domain-phone-402x874.png)
+
+Still to build: the share sheet, the popover, and the rest of the domain components at
+the end of this section (body map, activity row, streak). They arrive with the screens
+that need them, and each one is added to the gallery in the same pass.
 
 ---
 
@@ -304,6 +308,9 @@ heads, switch, segmented control, tag, progress bar, search field, value with ca
 empty state. Its rules are in `system.css` under the same tokens as everything else, and
 the gallery is the place a new control is checked in dark, light and increased contrast
 before a screen uses it.
+
+**The domain layer starts.** The pushed-page toolbar, the action sheet, the set row, the
+workout card and the rest timer are built to the same rules and shown on the gallery.
 
 **The rest of the set, and the bottom edge.** Sheets, dialogs, menus, pickers, sliders,
 steppers, date fields, the spinner, the skeleton and the chart frame are built the same

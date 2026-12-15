@@ -11,7 +11,7 @@
 // can show, so both are offered here as previews rather than chosen.
 
 import { useEffect, useState } from 'react'
-import { Alert, Bar, Button, ChartFrame, DateField, Empty, Group, Menu, Picker, Row, SearchField, SectionHead, Segmented, Sheet, Skeleton, Slider, Spinner, Stepper, Tag, Toggle, Value } from '../apple/components.jsx'
+import { ActionSheet, Alert, Bar, Button, ChartFrame, DateField, Empty, Group, Menu, Picker, RestTimer, Row, SearchField, SectionHead, Segmented, SetRow, Sheet, Skeleton, Slider, Spinner, Stepper, Tag, Toggle, Toolbar, Value, WorkoutCard } from '../apple/components.jsx'
 
 // HashRouter puts the query inside the fragment: #/kit?theme=light&contrast=more
 const params = () => new URLSearchParams(location.hash.split('?')[1] || '')
@@ -191,6 +191,34 @@ export default function Kit() {
         <Row title="Date"><DateField value={date} onChange={setDate} label="Started" /></Row>
       </Group>
       <p className="ax-kit__note">A slider is for a value with a range and no exact answer needed. A stepper is for a whole number you nudge. A date is a field, never a free-text box.</p>
+
+      {/* ------------------------------------------------------ domain bits -- */}
+      <SectionHead>Pushed pages</SectionHead>
+      <Toolbar title="Push day" sub="6 exercises · 14 sets" onBack={() => {}} action={<Button variant="bordered" size="small" icon="pencil">Edit</Button>} />
+      <p className="ax-kit__note">A page you arrive at from another page carries this bar: a way back, its name, at most one action. The screens reached from a tab keep the collapsing large title.</p>
+
+      <SectionHead>Workout and sets</SectionHead>
+      <div className="ax-kit__domain">
+        <WorkoutCard title="Pull Day" meta="6 exercises · about 52 min" progress={0.35} onAction={() => {}} />
+        <Group title="Bench press">
+          <SetRow index="1" weight="80" reps="8" done onToggle={() => {}} />
+          <SetRow index="2" weight="80" reps="8" done onToggle={() => {}} />
+          <SetRow index="3" weight="82.5" reps="6" onToggle={() => {}} note="last was 80" />
+        </Group>
+      </div>
+      <p className="ax-kit__note">A set row is the number, the weight and the reps, and one circle that marks it done. Nothing in it is a text field until you tap it.</p>
+
+      <SectionHead>Rest</SectionHead>
+      <RestTimer remaining={95} progress={0.37} onAdd={() => {}} onSkip={() => {}} />
+      <p className="ax-kit__note">The rest between sets: the time is the largest thing on the screen, the bar says how much of it is spent, and the two things you might do sit under it.</p>
+
+      <SectionHead>Action sheet</SectionHead>
+      <ActionSheet inline title="This workout" items={[
+        { value: 'edit', label: 'Edit sets', icon: 'pencil' },
+        { value: 'repeat', label: 'Repeat this workout', icon: 'repeat' },
+        { value: 'del', label: 'Delete workout', icon: 'trash', tone: 'destructive' },
+      ]} onPick={() => {}} onCancel={() => {}} />
+      <p className="ax-kit__note">An action sheet lists what you can do to one thing. Cancel is last and apart, and a destructive action is red, never the first row.</p>
 
       {/* ------------------------------------------------------ progress/data -- */}
       <SectionHead>Progress and values</SectionHead>
