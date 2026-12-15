@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
-import { vibrate } from '../lib/sound.js'
-import { onceToday, doneToday, reducedMotion } from '../lib/seasonal.js'
+import { useUI } from '../../../store/useUI.js'
+import { t } from '../../../lib/i18n.js'
+import { vibrate } from '../../../lib/sound.js'
+import { onceToday, doneToday, reducedMotion } from '../../../lib/seasonal.js'
 import './halloween.css'
 
 /* Halloween (v1.4.3), fetched only while the theme shows (components/Seasonal.jsx). All of it is
