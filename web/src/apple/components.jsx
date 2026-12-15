@@ -150,3 +150,151 @@ export function Empty({ icon = 'info', title, body, action }) {
     </div>
   )
 }
+
+/* ------------------------------------------------------------------ Sheet -- */
+// A sheet: a panel that rises from the bottom edge on the phone and centres as a
+// dialog on the desktop. `inline` renders the panel in place with no scrim, which is
+// how the gallery shows it; a real screen mounts it over the page.
+export function Sheet({ title, subtitle, onClose, children, actions, inline }) {
+  const panel = (
+    <div className={'ax-sheet__panel' + (inline ? ' is-inline' : '')} role={inline ? undefined : 'dialog'} aria-modal={inline ? undefined : 'true'} aria-label={title}>
+      <span className="ax-sheet__grabber" aria-hidden="true" />
+      <div className="ax-sheet__head">
+        <div>
+          <h2>{title}</h2>
+          {subtitle ? <p>{subtitle}</p> : null}
+        </div>
+        {onClose ? <button type="button" className="ax-sheet__close" onClick={onClose} aria-label="Close"><Icon name="xmark" /></button> : null}
+      </div>
+      <div className="ax-sheet__body">{children}</div>
+      {actions ? <div className="ax-sheet__actions">{actions}</div> : null}
+    </div>
+  )
+  if (inline) return <div className="ax-sheet is-inline">{panel}</div>
+  return (
+    <div className="ax-sheet">
+      <div className="ax-sheet__scrim" onClick={onClose} />
+      {panel}
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------ Alert -- */
+// A question the app has to ask before it does something: a title, one sentence, and
+// the two answers. The confirm action carries the tone, so a destructive one is red.
+export function Alert({ title, message, confirm, cancel = 'Cancel', tone, onConfirm, onCancel, inline }) {
+  return (
+    <div className={'ax-alert' + (inline ? ' is-inline' : '')} role={inline ? undefined : 'alertdialog'} aria-label={title}>
+      <div className="ax-alert__panel">
+        <h2>{title}</h2>
+        {message ? <p>{message}</p> : null}
+        <div className="ax-alert__actions">
+          <Button variant="bordered" onClick={onCancel}>{cancel}</Button>
+          <Button variant={tone === 'destructive' ? 'destructive' : 'prominent'} onClick={onConfirm}>{confirm}</Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------- Menu -- */
+// A menu of choices in a floating panel: a checkmark on the current one, an optional
+// destructive row at the foot. `inline` puts the panel in the flow for review.
+export function Menu({ items, onPick, inline }) {
+  return (
+    <div className={'ax-menu' + (inline ? ' is-inline' : '')} role="menu">
+      {items.map(it => (
+        <button key={it.value ?? it.label} type="button" role="menuitem" disabled={it.disabled}
+          className={'ax-menu__item' + (it.tone === 'destructive' ? ' is-destructive' : '')} onClick={() => onPick?.(it.value ?? it.label)}>
+          {it.icon ? <Icon name={it.icon} className="ax-menu__icon" /> : null}
+          <span className="ax-menu__label">{it.label}</span>
+          {it.selected ? <Icon name="check" className="ax-menu__check" /> : null}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/* ----------------------------------------------------------------- Picker -- */
+// One choice out of a few, shown as the value with a pair of chevrons. The menu itself
+// is the Menu above; the gallery shows the closed state and an open menu beside it.
+export function Picker({ label, value, onClick }) {
+  return (
+    <button type="button" className="ax-picker" onClick={onClick}>
+      <span className="ax-picker__label">{label}</span>
+      <span className="ax-picker__value">{value}</span>
+      <Icon name="chevronsUpDown" className="ax-picker__chevrons" />
+    </button>
+  )
+}
+
+/* ----------------------------------------------------------------- Slider -- */
+export function Slider({ value, onChange, min = 0, max = 100, step = 1, label, format }) {
+  const pct = ((value - min) / (max - min)) * 100
+  return (
+    <div className="ax-slider">
+      <input type="range" min={min} max={max} step={step} value={value} aria-label={label}
+        style={{ '--ax-slider-pct': pct + '%' }} onChange={e => onChange(Number(e.target.value))} />
+      <span className="ax-slider__value">{format ? format(value) : value}</span>
+    </div>
+  )
+}
+
+/* ---------------------------------------------------------------- Stepper -- */
+export function Stepper({ value, onChange, min = 0, max = 99, step = 1, unit }) {
+  return (
+    <div className="ax-stepper">
+      <button type="button" aria-label="Less" disabled={value <= min} onClick={() => onChange(Math.max(min, value - step))}><Icon name="minus" /></button>
+      <span className="ax-stepper__value">{value}{unit ? <span className="ax-stepper__unit">{unit}</span> : null}</span>
+      <button type="button" aria-label="More" disabled={value >= max} onClick={() => onChange(Math.min(max, value + step))}><Icon name="plus" /></button>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------- DateField -- */
+export function DateField({ value, onChange, label }) {
+  return (
+    <label className="ax-datefield">
+      <span className="ax-datefield__label">{label}</span>
+      <input type="date" value={value} onChange={e => onChange(e.target.value)} />
+      <Icon name="calendar" className="ax-datefield__icon" />
+    </label>
+  )
+}
+
+/* ---------------------------------------------------------------- Spinner -- */
+export function Spinner({ label = 'Loading' }) {
+  return <span className="ax-spinner" role="status" aria-label={label}><span className="ax-spinner__ring" /></span>
+}
+
+/* --------------------------------------------------------------- Skeleton -- */
+// A loading placeholder with the shape of the thing that is coming, so the layout does
+// not jump when it arrives. Under Reduce Motion it holds still.
+export function Skeleton({ lines = 2, height, radius }) {
+  return (
+    <div className="ax-skeleton" aria-hidden="true">
+      {Array.from({ length: lines }).map((_, i) => (
+        <span key={i} className="ax-skeleton__line" style={{ height: height ?? 14, width: i === lines - 1 && lines > 1 ? '62%' : '100%', borderRadius: radius ?? 7 }} />
+      ))}
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------- ChartFrame -- */
+// The frame a chart lives in: what it is, the number it is about, and the plot area.
+// The plot itself is the screen's business (Home draws with LineChart); this holds the
+// title, the headline value, the baseline grid and the axis labels so every chart on
+// every screen has the same proportions.
+export function ChartFrame({ title, value, unit, caption, children, axis }) {
+  return (
+    <div className="ax-chart">
+      <div className="ax-chart__head">
+        <h3>{title}</h3>
+        {value != null ? <Value value={value} unit={unit} /> : null}
+      </div>
+      <div className="ax-chart__plot">{children}</div>
+      {axis ? <div className="ax-chart__axis">{axis.map(a => <span key={a}>{a}</span>)}</div> : null}
+      {caption ? <p className="ax-chart__caption">{caption}</p> : null}
+    </div>
+  )
+}

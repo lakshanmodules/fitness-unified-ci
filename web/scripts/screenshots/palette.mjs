@@ -13,12 +13,12 @@ import { join } from 'node:path'
 const require = createRequire(new URL('../../package.json', import.meta.url))
 const { chromium } = require('playwright')
 
+// Our own three candidates, picked for this app rather than copied from anywhere: each is a
+// saturated hue that holds up as a 20% tint on a dark surface and takes a legible label when
+// filled. See docs/v2/PALETTES.md for the reasoning behind each.
 const PALETTES = {
-  // System Colors/Dark/8 Blue and /Light/8 Blue
-  blue:   { dark: '#0091FF', light: '#0088FF', on: '#FFFFFF', name: 'System blue' },
-  // System Colors/Dark/9 Indigo and /Light/9 Indigo
+  blue:   { dark: '#0091FF', light: '#0088FF', on: '#FFFFFF', name: 'Blue' },
   indigo: { dark: '#6D7CFF', light: '#6155F5', on: '#FFFFFF', name: 'Indigo' },
-  // System Colors/Dark/2 Orange and /Light/2 Orange
   amber:  { dark: '#FF9230', light: '#FF8D28', on: '#000000', name: 'Amber' },
 }
 

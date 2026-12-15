@@ -95,7 +95,12 @@ export default function TabBar({ onStart, onPick }) {
   const holdEnd = () => { if (hold.current !== 'fired') { clearTimeout(hold.current); hold.current = null } }
 
   return (
-    <nav id="tabbar">
+    <>
+      {/* The bottom scroll edge effect: content passing under the floating bar dissolves
+          over the last 26px above it instead of being cut in half by it. Behind the bar,
+          never in front of it, and it takes no taps. */}
+      <div className="ax-scrollfloor" aria-hidden="true" />
+      <nav id="tabbar">
       <Tab active={on('home')} icon="house" label={t('Home')} dot={trouble} onClick={() => switchTab('/home')} tour="tab-home" />
       <Tab active={on('plan')} icon="calendar" label={t('Plan')} onClick={() => switchTab('/plan')} tour="tab-plan" />
       {/* On the workout screen itself there is nothing to resume, so the button reads as the
@@ -115,6 +120,7 @@ export default function TabBar({ onStart, onPick }) {
       </button>
       <Tab active={on('stats')} icon="chart" label={t('Stats')} onClick={() => switchTab('/stats')} tour="tab-stats" />
       <Tab active={on('library')} icon="dumbbell" label={t('Exercises')} onClick={() => switchTab('/library')} tour="tab-library" />
-    </nav>
+      </nav>
+    </>
   )
 }

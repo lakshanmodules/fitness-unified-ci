@@ -1,22 +1,53 @@
-// The component gallery: every control in the V2 set, in one place, in the theme and
-// accent currently set. It is a review surface, not a screen in the product, so it is
-// reachable only with ?kit in the URL (see App.jsx) and nothing links to it.
+// The component gallery: every control in the V2 set, in one place, in the theme, accent
+// and type scale currently set. It is a review surface, not a screen in the product, so it
+// is reachable only with ?kit in the URL (see App.jsx) and nothing links to it.
 //
-// The theme and contrast switches here change the page for review only. They set an
-// attribute on <html> and never touch the saved settings, so opening the gallery cannot
+// The switches here change the page for review only. Theme and contrast set attributes on
+// <html>; the accent and the desktop body size go in a style element that is removed when
+// the page closes. Nothing here touches the saved settings, so opening the gallery cannot
 // change how the app looks the next time it starts.
+//
+// The accent and the desktop body size are the two decisions still open that a component
+// can show, so both are offered here as previews rather than chosen.
 
 import { useEffect, useState } from 'react'
-import { Bar, Button, Empty, Group, Row, SearchField, SectionHead, Segmented, Tag, Toggle, Value } from '../apple/components.jsx'
+import { Alert, Bar, Button, ChartFrame, DateField, Empty, Group, Menu, Picker, Row, SearchField, SectionHead, Segmented, Sheet, Skeleton, Slider, Spinner, Stepper, Tag, Toggle, Value } from '../apple/components.jsx'
 
 // HashRouter puts the query inside the fragment: #/kit?theme=light&contrast=more
 const params = () => new URLSearchParams(location.hash.split('?')[1] || '')
 
+// The three candidates from docs/v2/PALETTES.md, applied through the app's own accent
+// tokens so the preview is the real component in that colour, not a mock.
+const PALETTES = {
+  blue: { dark: '#0091FF', light: '#0088FF', on: '#FFFFFF' },
+  indigo: { dark: '#6D7CFF', light: '#6155F5', on: '#FFFFFF' },
+  amber: { dark: '#FF9230', light: '#FF8D28', on: '#000000' },
+}
+
+const paletteCss = key => {
+  const p = PALETTES[key]
+  if (!p) return ''
+  return `html[data-accent], :root[data-accent] {
+    --acc: ${p.dark}; --acc-2: color-mix(in srgb, ${p.dark} 82%, #000);
+    --acc-soft: color-mix(in srgb, ${p.dark} 20%, transparent); --acc-ink: ${p.dark}; --on-acc: ${p.on};
+  }
+  html[data-accent][data-theme="light"], :root[data-accent][data-theme="light"] {
+    --acc: ${p.light}; --acc-2: color-mix(in srgb, ${p.light} 82%, #000);
+    --acc-soft: color-mix(in srgb, ${p.light} 20%, transparent);
+    --acc-ink: color-mix(in srgb, ${p.light} 78%, #000); --on-acc: ${p.on};
+  }`
+}
+
 export default function Kit() {
   const [q, setQ] = useState('')
   const [on, setOn] = useState(true)
+  const [slider, setSlider] = useState(62)
+  const [steps, setSteps] = useState(3)
+  const [date, setDate] = useState('2026-12-16')
   const [theme, setTheme] = useState(() => params().get('theme') || document.documentElement.dataset.theme || 'dark')
   const [contrast, setContrast] = useState(() => params().get('contrast') === 'more')
+  const [accent, setAccent] = useState(() => params().get('accent') || 'blue')
+  const [body, setBody] = useState(() => params().get('body') || '13')
 
   // Applied after the app's own theme effect has run, and only while this page is open.
   useEffect(() => {
@@ -26,6 +57,17 @@ export default function Kit() {
     return () => de.classList.remove('ax-kit-contrast')
   }, [theme, contrast])
 
+  // The two previews that cannot be an attribute: the palette, and the desktop body size
+  // (13 or 15 px), which only means anything at the desktop breakpoint.
+  useEffect(() => {
+    const el = document.createElement('style')
+    el.id = 'ax-kit-preview'
+    el.textContent = paletteCss(accent) +
+      (body === '15' ? '@media (min-width: 1024px) { :root { --ax-body: 15px; --ax-body-lh: 20px; } }' : '')
+    document.head.appendChild(el)
+    return () => el.remove()
+  }, [accent, body])
+
   return (
     <div className="ax-kit">
       <header className="ax-kit__head">
@@ -33,8 +75,18 @@ export default function Kit() {
         <p>Every control in the V2 set. Review only: nothing here is saved.</p>
       </header>
 
-      <div className="ax-kit__switches">
-        <Segmented label="Theme" value={theme} onChange={setTheme} options={[{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }]} />
+      <div className="ax-kit__preview">
+        <span className="ax-kit__pgroup">
+          <Segmented label="Theme" value={theme} onChange={setTheme} options={[{ value: 'dark', label: 'Dark' }, { value: 'light', label: 'Light' }]} />
+        </span>
+        <span className="ax-kit__pgroup">
+          <span className="ax-kit__plabel">Accent</span>
+          <Segmented label="Accent" value={accent} onChange={setAccent} options={[{ value: 'blue', label: 'Blue' }, { value: 'indigo', label: 'Indigo' }, { value: 'amber', label: 'Amber' }]} />
+        </span>
+        <span className="ax-kit__pgroup">
+          <span className="ax-kit__plabel">Mac body</span>
+          <Segmented label="Desktop body size" value={body} onChange={setBody} options={[{ value: '13', label: '13' }, { value: '15', label: '15' }]} />
+        </span>
         <label className="ax-kit__switchline">
           <span>Increase contrast</span>
           <Toggle checked={contrast} onChange={setContrast} label="Increase contrast" />
@@ -74,6 +126,7 @@ export default function Kit() {
         <Row icon="person" title="Lakshan" subtitle="Signed in" accessory="chevron" onClick={() => {}} />
         <Row title="Sync now" onClick={() => {}} disabled />
       </Group>
+      <p className="ax-kit__note">A row with an action is a button and takes a press state. A row without one is a line of information. One trailing accessory, never two.</p>
 
       {/* ---------------------------------------------------------- controls -- */}
       <SectionHead>Controls</SectionHead>
@@ -85,6 +138,7 @@ export default function Kit() {
         </Row>
         <Row title="Search"><SearchField value={q} onChange={setQ} placeholder="Exercises" /></Row>
       </Group>
+      <p className="ax-kit__note">A switch is on or off and applies at once. A segmented control picks one of a few, all visible. Anything with more than four choices is a menu, not a segment.</p>
 
       <SectionHead>Tags</SectionHead>
       <div className="ax-kit__row">
@@ -93,6 +147,50 @@ export default function Kit() {
         <Tag tone="done">Done</Tag>
         <Tag tone="warn">Deload</Tag>
       </div>
+
+      {/* --------------------------------------------------- menus/pickers -- */}
+      <SectionHead>Menus and pickers</SectionHead>
+      <div className="ax-kit__demo">
+        <div className="ax-kit__row">
+          <Picker label="Split" value="Push / Pull / Legs" onClick={() => {}} />
+          <Picker label="Units" value="Kilograms" onClick={() => {}} />
+        </div>
+        <div className="ax-kit__row" style={{ alignItems: 'flex-start' }}>
+          <Menu inline items={[
+            { value: 'w', label: 'This week', selected: true },
+            { value: 'm', label: 'This month' },
+            { value: 'y', label: 'This year' },
+          ]} />
+          <Menu inline items={[
+            { value: 'dup', label: 'Duplicate', icon: 'copy' },
+            { value: 'share', label: 'Share', icon: 'share' },
+            { value: 'del', label: 'Delete workout', icon: 'trash', tone: 'destructive' },
+          ]} />
+        </div>
+      </div>
+      <p className="ax-kit__note">A picker shows the current choice and opens a menu. A menu holds the choices or the actions for one thing; a destructive action sits at the foot, apart from the rest.</p>
+
+      {/* ------------------------------------------------- sheets/dialogs -- */}
+      <SectionHead>Sheets and dialogs</SectionHead>
+      <div className="ax-kit__demo">
+        <Sheet inline title="Finish workout" subtitle="Push day · 14 sets · 52 min" onClose={() => {}}
+          actions={<><Button variant="bordered">Keep going</Button><Button variant="prominent">Finish</Button></>}>
+          <Row title="Duration" value="52 min" />
+          <Row title="Sets" value="14" />
+        </Sheet>
+        <Alert inline title="Delete this workout?" message="It comes off your history and the sets come off this week's totals. This cannot be undone." confirm="Delete" tone="destructive" onCancel={() => {}} onConfirm={() => {}} />
+      </div>
+      <p className="ax-kit__note">A sheet is for a task with its own content, and rises from the bottom on the phone. A dialog asks one question and takes one answer; anything longer than a sentence belongs in a sheet.</p>
+
+      {/* -------------------------------------------------- sliders/steppers -- */}
+      <SectionHead>Sliders, steppers, dates</SectionHead>
+      <Group>
+        <Row title="Rest"><Slider value={slider} onChange={setSlider} min={15} max={300} step={15} label="Rest seconds" format={v => v + 's'} /></Row>
+        <Row title="Sets"><Stepper value={steps} onChange={setSteps} min={1} max={10} /></Row>
+        <Row title="Reps"><Stepper value={8} onChange={() => {}} min={1} max={30} unit="reps" /></Row>
+        <Row title="Date"><DateField value={date} onChange={setDate} label="Started" /></Row>
+      </Group>
+      <p className="ax-kit__note">A slider is for a value with a range and no exact answer needed. A stepper is for a whole number you nudge. A date is a field, never a free-text box.</p>
 
       {/* ------------------------------------------------------ progress/data -- */}
       <SectionHead>Progress and values</SectionHead>
@@ -107,11 +205,29 @@ export default function Kit() {
         <Value value="12.6" unit="t" caption="Volume, last 7 days" />
       </div>
 
+      {/* --------------------------------------------------------- loading -- */}
+      <SectionHead>Loading</SectionHead>
+      <Group>
+        <Row title="Checking the server"><Spinner /></Row>
+      </Group>
+      <div className="ax-kit__loadcard"><Skeleton lines={3} /></div>
+      <p className="ax-kit__note">A spinner when the wait is short and nothing can be guessed about the shape of what is coming. A skeleton when the shape is known, so the layout does not jump when it lands.</p>
+
+      {/* ----------------------------------------------------- chart frame -- */}
+      <SectionHead>Chart frame</SectionHead>
+      <ChartFrame title="Volume, last 8 weeks" value="12.6" unit="t" axis={['W1', 'W4', 'W8']}
+        caption="Every chart on every screen keeps these proportions: the title, the number it is about, the plot, then the axis.">
+        <svg viewBox="0 0 300 108" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 84 L37 76 L75 80 L112 62 L150 66 L187 48 L225 52 L262 34 L300 26" fill="none" stroke="var(--acc)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        </svg>
+      </ChartFrame>
+
       {/* ------------------------------------------------------------ empty -- */}
       <SectionHead>Empty state</SectionHead>
       <Group>
         <Empty icon="clipboard" title="No workouts yet" body="Finish a session and it lands here, with the sets, the weights and how long it took." action={<Button variant="prominent">Start a workout</Button>} />
       </Group>
+      <p className="ax-kit__note">An empty state says what would be here, and gives the one action that puts something here.</p>
 
       {/* ------------------------------------------------------------- type -- */}
       <SectionHead>Type scale</SectionHead>
@@ -129,6 +245,7 @@ export default function Kit() {
           <p className="ax-kit__t" style={{ fontSize: 'var(--ax-caption-2)', letterSpacing: 'var(--ax-caption-2-ls)' }}>Caption 2: the smallest label the set uses</p>
         </div>
       </Group>
+      <p className="ax-kit__note">The Mac body size above is the open decision: 13 px, the current block, or 15 px. Both are the same scale; only the body step changes.</p>
     </div>
   )
 }

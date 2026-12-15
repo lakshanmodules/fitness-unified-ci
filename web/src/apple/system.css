@@ -226,6 +226,23 @@
 }
 .ax-home .tag.acc { background: color-mix(in srgb, var(--acc) 22%, transparent); color: var(--acc-ink); }
 
+/* The bottom scroll edge effect. The tab bar floats, so content passes under it;
+   without a floor the line that happens to land there is cut in half. This strip
+   sits exactly above the capsule and fades content out as it approaches, so the
+   boundary reads as a dissolve rather than a cut. */
+.ax-scrollfloor {
+  position: fixed; inset-inline: 0; z-index: 30; pointer-events: none;
+  bottom: 0;
+  height: calc(var(--ax-tabbar-h) + 14px + var(--sab) + 26px);
+  /* 26px of dissolve above the capsule, then a floor under and below it, so no line
+     of text is ever cut in half at the viewport edge. Below the bar and the
+     back-to-top button, above the content. */
+  background: linear-gradient(to bottom,
+    transparent 0,
+    color-mix(in srgb, var(--bg) 62%, transparent) 26px,
+    color-mix(in srgb, var(--bg) 96%, transparent) 100%);
+}
+
 /* ----------------------------------------------------------- tab bar ----- */
 /* iOS 26/27: the tab bar is a floating capsule of glass, not a full-width slab
    with a rule on top. It keeps every destination and the centre Start. */
@@ -346,7 +363,7 @@
 .ax-btn.primary:active { background: var(--acc-2); }
 
 @media (min-width: 1024px) {
-  #tabbar { display: none; }
+  #tabbar, .ax-scrollfloor { display: none; }
   #app {
     padding-inline-start: var(--ax-sidebar-w);
     padding-bottom: 48px;
@@ -560,3 +577,115 @@
   --label-3: rgba(60, 60, 67, .6);
   --sep-op: rgba(60, 60, 67, .45);
 }
+
+/* ------------------------------------------------------------ sheet ------ */
+.ax-sheet { position: fixed; inset: 0; z-index: 120; display: flex; align-items: flex-end; justify-content: center; }
+.ax-sheet.is-inline { position: static; display: block; }
+.ax-sheet__scrim { position: absolute; inset: 0; background: var(--ax-scrim); }
+.ax-sheet__panel {
+  position: relative; width: 100%; max-width: 560px;
+  background: var(--surface); border-radius: var(--ax-r-xl) var(--ax-r-xl) 0 0;
+  padding: 8px var(--ax-pad-card) calc(14px + var(--sab));
+  box-shadow: var(--ax-shadow-float);
+  max-height: 88vh; overflow: auto;
+}
+.ax-sheet__panel.is-inline { max-height: none; border-radius: var(--ax-r-xl); box-shadow: none; padding-bottom: 14px; }
+.ax-sheet__grabber { display: block; width: 36px; height: 5px; border-radius: 3px; margin: 0 auto 8px; background: var(--label-3); }
+.ax-sheet__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 4px 0 10px; }
+.ax-sheet__head h2 { margin: 0; font-size: var(--ax-headline); font-weight: var(--ax-headline-w); letter-spacing: var(--ax-headline-ls); }
+.ax-sheet__head p { margin: 3px 0 0; font-size: var(--ax-footnote); color: var(--label-2); }
+.ax-sheet__close { width: 30px; height: 30px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; background: var(--surface-2); color: var(--label-2); }
+.ax-sheet__body { display: flex; flex-direction: column; gap: 12px; }
+.ax-sheet__actions { display: flex; gap: 10px; padding-top: 14px; }
+.ax-sheet__actions > * { flex: 1; }
+
+/* ------------------------------------------------------------ alert ------ */
+.ax-alert { position: fixed; inset: 0; z-index: 130; display: flex; align-items: center; justify-content: center; background: var(--ax-scrim); padding: 24px; }
+.ax-alert.is-inline { position: static; background: none; padding: 0; }
+.ax-alert__panel { width: 100%; max-width: 300px; background: var(--surface); border-radius: var(--ax-r-lg); padding: 20px 18px 16px; text-align: center; box-shadow: var(--ax-shadow-float); }
+.ax-alert__panel h2 { margin: 0 0 6px; font-size: var(--ax-headline); font-weight: var(--ax-headline-w); letter-spacing: var(--ax-headline-ls); }
+.ax-alert__panel p { margin: 0 0 16px; font-size: var(--ax-footnote); color: var(--label-2); line-height: var(--ax-footnote-lh); }
+.ax-alert__actions { display: flex; gap: 10px; }
+.ax-alert__actions > * { flex: 1; }
+
+/* ------------------------------------------------------------- menu ------ */
+.ax-menu {
+  display: inline-flex; flex-direction: column; min-width: 200px; padding: 5px;
+  background: var(--surface); border-radius: var(--ax-r-md); box-shadow: var(--ax-shadow-float);
+  box-shadow: var(--ax-shadow-float), inset 0 0 0 .5px var(--sep-op);
+}
+.ax-menu.is-inline { display: flex; }
+.ax-menu__item { display: flex; align-items: center; gap: 9px; min-height: 38px; padding: 0 10px; border-radius: var(--ax-r-sm); font-size: var(--ax-body); letter-spacing: var(--ax-body-ls); color: var(--label); text-align: start; }
+.ax-menu__item:active { background: var(--surface-2); }
+.ax-menu__item:disabled { opacity: .4; }
+.ax-menu__item.is-destructive { color: var(--red); }
+.ax-menu__label { flex: 1; }
+.ax-menu__icon { color: var(--label-2); font-size: 1rem; }
+.ax-menu__item.is-destructive .ax-menu__icon { color: inherit; }
+.ax-menu__check { color: var(--acc); flex: none; }
+
+/* ----------------------------------------------------------- picker ------ */
+.ax-picker { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 10px; border-radius: var(--ax-r-sm); background: color-mix(in srgb, var(--surface-2) 80%, transparent); color: var(--label); font-size: var(--ax-subhead); }
+.ax-picker__label { color: var(--label-2); }
+.ax-picker__value { font-variant-numeric: tabular-nums; }
+.ax-picker__chevrons { color: var(--label-3); font-size: .8125rem; }
+
+/* ----------------------------------------------------------- slider ------ */
+.ax-slider { display: flex; align-items: center; gap: 12px; width: 100%; }
+.ax-slider input[type="range"] {
+  -webkit-appearance: none; appearance: none; flex: 1; height: 4px; border-radius: 2px;
+  background: linear-gradient(to right, var(--acc) 0 var(--ax-slider-pct, 50%), var(--surface-3, #3a3a3c) var(--ax-slider-pct, 50%) 100%);
+}
+.ax-slider input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .32), 0 0 0 .5px rgba(0, 0, 0, .06);
+}
+.ax-slider__value { min-width: 3.5ch; text-align: end; font-size: var(--ax-body); font-variant-numeric: tabular-nums; color: var(--label-2); }
+
+/* ---------------------------------------------------------- stepper ------ */
+.ax-stepper { display: inline-flex; align-items: center; background: color-mix(in srgb, var(--surface-2) 80%, transparent); border-radius: var(--ax-r-sm); overflow: hidden; }
+.ax-stepper button { width: 38px; height: 34px; display: inline-flex; align-items: center; justify-content: center; color: var(--label); }
+.ax-stepper button:active { background: var(--surface-3, #3a3a3c); }
+.ax-stepper button:disabled { opacity: .35; }
+.ax-stepper__value { min-width: 44px; text-align: center; font-size: var(--ax-body); font-variant-numeric: tabular-nums; }
+.ax-stepper__unit { font-size: var(--ax-footnote); color: var(--label-2); margin-inline-start: 2px; }
+
+/* -------------------------------------------------------- date field ----- */
+.ax-datefield { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 10px; border-radius: var(--ax-r-sm); background: color-mix(in srgb, var(--surface-2) 80%, transparent); }
+.ax-datefield__label { font-size: var(--ax-subhead); color: var(--label-2); }
+.ax-datefield input { border: 0; background: none; color: var(--label); font-family: var(--ax-text); font-size: var(--ax-subhead); font-variant-numeric: tabular-nums; }
+.ax-datefield input::-webkit-calendar-picker-indicator { opacity: 0; position: absolute; }
+.ax-datefield__icon { color: var(--label-3); font-size: .9375rem; }
+
+/* ---------------------------------------------------------- spinner ------ */
+.ax-spinner { display: inline-flex; }
+.ax-spinner__ring {
+  width: 20px; height: 20px; border-radius: 50%;
+  border: 2.5px solid color-mix(in srgb, var(--label-3) 55%, transparent);
+  border-top-color: var(--label-2);
+  animation: ax-spin .9s linear infinite;
+}
+@keyframes ax-spin { to { transform: rotate(360deg) } }
+@media (prefers-reduced-motion: reduce) { .ax-spinner__ring { animation: none; border-top-color: var(--label-2); } }
+
+/* --------------------------------------------------------- skeleton ------ */
+.ax-skeleton { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.ax-skeleton__line { display: block; background: color-mix(in srgb, var(--surface-2) 90%, transparent); animation: ax-shimmer 1.6s ease-in-out infinite; }
+@keyframes ax-shimmer { 0%, 100% { opacity: .55 } 50% { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { .ax-skeleton__line { animation: none; opacity: .8 } }
+
+/* ------------------------------------------------------- chart frame ----- */
+.ax-chart { display: flex; flex-direction: column; gap: 10px; padding: var(--ax-pad-card); background: var(--surface); border-radius: var(--ax-r-xl); }
+.ax-chart__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.ax-chart__head h3 { margin: 0; font-size: var(--ax-subhead); font-weight: 500; color: var(--label-2); letter-spacing: var(--ax-subhead-ls); }
+.ax-chart__plot { position: relative; height: 108px; border-radius: var(--ax-r-sm); }
+.ax-chart__plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ax-chart__axis { display: flex; justify-content: space-between; font-size: var(--ax-caption-1); color: var(--label-3); font-variant-numeric: tabular-nums; }
+.ax-chart__caption { margin: 0; font-size: var(--ax-footnote); color: var(--label-2); line-height: var(--ax-footnote-lh); }
+
+/* ------------------------------------------------- gallery preview bar --- */
+.ax-kit__preview { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding: 12px 14px; margin: 0 0 6px; background: var(--surface); border-radius: var(--ax-r-lg); }
+.ax-kit__preview .ax-kit__plabel { font-size: var(--ax-footnote); color: var(--label-2); }
+.ax-kit__pgroup { display: inline-flex; align-items: center; gap: 8px; }
+.ax-kit__demo { display: flex; flex-direction: column; gap: 12px; }
+.ax-kit__loadcard { padding: var(--ax-pad-card); background: var(--surface); border-radius: var(--ax-r-xl); }

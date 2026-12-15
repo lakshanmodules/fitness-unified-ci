@@ -204,28 +204,35 @@ with map thumbnail, streak.
 
 ### Built so far
 
-The first slice of the set is in `web/src/apple/components.jsx`, with its rules in
-`web/src/apple/system.css`: `Button` (prominent, bordered, tinted, destructive, glass,
-three sizes, idle/pressed/disabled), `Group`, `Row`, `SectionHead`, `Toggle`,
-`Segmented`, `Tag`, `Bar`, `SearchField`, `Value`, `Empty`. A screen takes its controls
-from there; a control that is missing is added to that file first, with its states.
+The set is in `web/src/apple/components.jsx`, with its rules in `web/src/apple/system.css`.
+A screen takes its controls from there; a control that is missing is added to that file
+first, with its states.
+
+Built: `Button` (prominent, bordered, tinted, destructive, glass, three sizes, idle,
+pressed, disabled), `Group`, `Row`, `SectionHead`, `Toggle`, `Segmented`, `Tag`, `Bar`,
+`SearchField`, `Value`, `Empty`, `Sheet`, `Alert`, `Menu`, `Picker`, `Slider`, `Stepper`,
+`DateField`, `Spinner`, `Skeleton`, `ChartFrame`.
 
 Every component can be seen at once on the gallery page, which is reachable only by
-typing it: `#/kit` in the app's own URL, with `?theme=dark` or `?theme=light`, and
-`&contrast=more` for Increase Contrast. Nothing in the product links to it, and its two
-switches change the page only, never the saved settings. It is the place to check a new
-control against the theme and the accent before a screen uses it.
+typing it: `#/kit` in the app's own URL, with `?theme=dark` or `?theme=light`,
+`&contrast=more` for Increase Contrast, `&accent=blue|indigo|amber` for a palette, and
+`&body=15` for the 15 px desktop body size. Nothing in the product links to it, and none
+of its switches touch the saved settings. It is the place to check a new control against
+the theme and the accent before a screen uses it.
+
+The accent and the desktop body size are previews, not choices: both are still open, so
+the gallery shows each variant rather than settling one.
 
 ![The component set, dark](screenshots/kit-dark-phone-402x874.png)
-![The component set, light](screenshots/kit-light-phone-402x874.png)
+![The component set, light, in indigo](screenshots/kit-light-phone-402x874.png)
 ![The component set, increased contrast](screenshots/kit-contrast-phone-402x874.png)
+![The component set, amber](screenshots/kit-amber-phone-402x874.png)
 ![The component set, desktop](screenshots/kit-dark-mac-1512x993.png)
+![The component set, desktop with the 15 px body](screenshots/kit-body15-mac-1512x993.png)
 
-Still to build: the navigation components (collapsing large title, toolbar, sidebar,
-scroll edge effect), sheets, popovers, menus, alerts, the slider, stepper, picker and
-date field, the chart frame, share sheet and loading placeholder, and the domain
-components at the end of this section. They arrive with the screens that need them,
-and each one is added to the gallery in the same pass.
+Still to build: the share sheet, the navigation components still missing (a toolbar for
+pushed pages), and the domain components at the end of this section. They arrive with the
+screens that need them, and each one is added to the gallery in the same pass.
 
 ---
 
@@ -297,3 +304,11 @@ heads, switch, segmented control, tag, progress bar, search field, value with ca
 empty state. Its rules are in `system.css` under the same tokens as everything else, and
 the gallery is the place a new control is checked in dark, light and increased contrast
 before a screen uses it.
+
+**The rest of the set, and the bottom edge.** Sheets, dialogs, menus, pickers, sliders,
+steppers, date fields, the spinner, the skeleton and the chart frame are built the same
+way. Two things were fixed along the way: the bottom scroll edge effect now exists (it
+was described in §6 and drawn nowhere), so content approaching the floating tab bar
+dissolves instead of being cut in half by it, and the gallery gained previews for the two
+open decisions a component can show, the accent and the 15 px desktop body size, rather
+than picking one.
