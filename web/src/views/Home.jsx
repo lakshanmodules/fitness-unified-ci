@@ -42,6 +42,7 @@ import { ChallengesCard } from '../components/Challenges.jsx'
 import { MeasurementsCard } from '../components/MeasurementsCard.jsx'
 import { isOn } from '../lib/modules.js'
 import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
+import GlassHeader from '../components/apple/GlassHeader.jsx'
 
 // Home = what to do now + a quick glance. Deep charts & history live in Stats.
 export default function Home() {
@@ -158,12 +159,14 @@ export default function Home() {
   const doneRows = !S.active && !splitDay && doneToday && loggedToday.length > 1
     ? [...loggedToday].sort((a, b) => (a.start || 0) - (b.start || 0)) : null
 
-  return <div className="narrow">
-    <div className="hdr">
-      <SeasonDeco spot="header-bats" />
-      <div><h1>{user ? t('Hi {0}', user.name) : 'openGym'}</h1><div className="sub">{today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
-      <button className="iconbtn" data-tour="settings-gear" onClick={() => nav('/settings')} aria-label={trouble ? t('Settings') + ', ' + t('Connection problem') : t('Settings')}><Icon name="gear" />{trouble && <span className="tab-dot" aria-hidden="true" />}</button>
-    </div>
+  return <div className="narrow ax-home">
+    {/* iOS 27: the page's title collapses into a glass bar as the cards move under it. */}
+    <GlassHeader
+      title={user ? t('Hi {0}', user.name) : 'openGym'}
+      sub={today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}
+      deco={<SeasonDeco spot="header-bats" />}
+      action={<button className="iconbtn" data-tour="settings-gear" onClick={() => nav('/settings')} aria-label={trouble ? t('Settings') + ', ' + t('Connection problem') : t('Settings')}><Icon name="gear" />{trouble && <span className="tab-dot" aria-hidden="true" />}</button>}
+    />
     <TrainerNotice />
 
     <div className="card">
