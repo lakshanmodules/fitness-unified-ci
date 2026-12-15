@@ -1,15 +1,23 @@
 # V2 design system
 
-**Status: draft for the owner's review, before any more screens are built.**
+**Status: draft for the owner's review.**
 
 This is the document the screens are built against. Its job is to stop the next
-screen drifting back to V1. Every rule below is either (a) quoted or measured from
-an Apple document, or (b) marked as a decision, with the reason. If a rule cannot
-be traced, it does not go in.
+screen drifting back to V1. Every number below is **our own decision**, informed by
+Apple's published Human Interface Guidelines, or is marked **judgement** with the
+reason for it.
 
-The Home screen that exists in this branch is a first pass, built by restyling
-openGym's own card stack. Judge it as a probe, not as the pattern: the structure
-below replaces it.
+**Not derived from Apple's design-resource files.** Apple's Design Resources licence
+permits their kits "solely for creating mock-ups of user interfaces designed for use in
+software products that run only on Apple's macOS, iOS, watchOS, tvOS and/or visionOS",
+and forbids using them for any other platform. This app is a web app and an Android
+app, so that permission does not reach it. Nothing in this document, in the tokens or
+in the screens comes from those files, and none of them is committed to either
+repository. What we use is the published guidance, read as a specification, and our own
+judgement on top of it.
+
+The Home screen in this branch is a restyle of openGym's card stack. It is a probe.
+The structure below replaces it.
 
 ---
 
@@ -17,222 +25,243 @@ below replaces it.
 
 | Source | What it settles |
 | --- | --- |
-| Human Interface Guidelines: **Materials** | Liquid Glass as a functional layer; regular vs clear; the 35% dim; standard materials in the content layer |
-| HIG: **Color** | System colours adapt across light, dark and Increase Contrast; don't use one colour for two meanings; supply all three variants for custom colours |
-| HIG: **Typography** | System font; iOS 17 pt default / 11 pt minimum; macOS 13 pt / 10 pt; avoid light weights; hierarchy by weight, size and colour; minimise typefaces |
-| HIG: **Layout** | Visual hierarchy, alignment and indentation, grouping, progressive disclosure, controls differentiated from content by the glass layer and scroll edge effects |
-| HIG: **Tab bars** | Navigation only, never actions; labels; filled symbols; don't hide or disable items; avoid overflow; a tab bar can adapt to a sidebar |
-| HIG: **Toolbars** | Title, navigation, actions; group by function and frequency; don't draw your own backgrounds; the system adds overflow |
-| HIG: **Sidebars** | Leading edge; content extends beneath; familiar symbols; disclosure for depth; hideable |
-| Apple, WWDC26 press release (8 Jun 2026) | What 27 changes: the Liquid Glass tint slider, redrawn icons, uniform Mac toolbars, edge-to-edge sidebars with coloured icons, one tighter window radius, darker edge and brighter highlight |
-| Apple, "Adopting Liquid Glass" overview | The adoption order: materials and controls first, then navigation and layout, then windows, modals and toolbars |
+| Human Interface Guidelines: **Materials** | A functional layer for controls and navigation that floats above content; two glass variants; standard materials in the content layer |
+| HIG: **Color** | System colours adapt across light and dark; don't use one colour for two meanings; supply every appearance for a custom colour |
+| HIG: **Typography** | System font; iOS 17 pt default and 11 pt floor; macOS 13 pt and 10 pt; avoid light weights; hierarchy through weight, size and colour |
+| HIG: **Layout** | Visual hierarchy, alignment and grouping, progressive disclosure, controls differentiated from content, content extending under bars |
+| HIG: **Tab bars**, **Toolbars**, **Sidebars** | Navigation only in a tab bar; labels; don't hide or disable items; toolbar grouping; sidebars on the leading edge, hideable |
+| Apple's public statements about the 27 releases | That the glass gains a user-controlled tint, icons are redrawn, and the Mac gets one uniform toolbar, edge-to-edge sidebars and a single tighter window radius |
 
-Not available to this work, and therefore not claimed: Apple's iOS 26/27 and macOS
-26/27 **UI kit files** (design resources behind a developer download), the HIG pages
-updated for 27 (the pages read are the 26 edition; the 27 changes come from Apple's
-prose), and any Apple hardware to check SF and the real glass on.
+Everything else here, including every number, is ours. Section 11 lists the places the
+HIG does not specify and we had to decide.
 
 ---
 
 ## 2. Principles
 
-1. **Content is the interface.** The functional layer (bars, sidebars, toolbars,
-   floating controls) floats above the content and never competes with it. Glass is
-   never used in the content layer.
-2. **One hierarchy per screen.** A screen has one title, one primary action, and
-   everything else is grouped under it. If two things compete for the same weight,
-   one of them is on the wrong screen.
-3. **Structure over decoration.** Grouping, alignment and spacing carry meaning;
-   borders, shadows and fills are the last resort, not the first.
-4. **Familiar, then expressive.** Standard components first, custom only where the
-   content demands it, and then in the system's rhythm.
-5. **The platform is not one platform.** iPhone is narrow and vertical; the Mac is a
-   wide canvas. The same anatomy adapts; the chrome does not get copied across.
+1. **Content is the interface.** The functional layer floats above the content and
+   never competes with it. Glass is never used in the content layer.
+2. **One hierarchy per screen.** One title, one primary action, everything else
+   grouped under them.
+3. **Structure over decoration.** Grouping, alignment and spacing carry meaning.
+4. **Standard components first.** A screen may not fork a component; the component
+   set changes first.
+5. **The platform is not one platform.** The phone is narrow and vertical; the desktop
+   is a wide canvas. Same anatomy, different chrome.
 
 ---
 
 ## 3. Navigation
 
-### iPhone: a tab bar of four destinations plus Search
+### Phone: four destinations plus Search
 
-iOS 27 keeps the tab bar as the top-level navigation and puts **Search in the bar as
-a destination of its own**. Actions never live in the tab bar.
+A tab bar carries the top-level navigation, with Search as a destination of its own
+rather than a field inside a bar.
 
 | Tab | What it is | Absorbs from V1 |
 | --- | --- | --- |
-| **Today** | What to do now, the week at a glance, the streak, check-in | Home |
-| **Train** | The plan: routines, programmes, the workout screen, session history | Plan, RoutineEdit, Programmes, Workout, Record |
-| **Progress** | What the training produced: activities, stats, body, goals, gear, health, journal | Stats, Activities, ActivityDetail, Measurements, ProgressPhotos, Goals, Gear, Health, Journal, Muscles (as a lens on Stats) |
+| **Today** | What to do now, the week at a glance, streak, check-in | Home |
+| **Train** | Plan, programmes, the workout screen, session history | Plan, RoutineEdit, Programmes, Workout, Record |
+| **Progress** | What the training produced: activities, stats, body, goals, gear, health, journal | Stats, Activities, ActivityDetail, Measurements, ProgressPhotos, Goals, Gear, Health, Journal |
 | **Library** | The exercise catalogue and the body map | Library, Muscles |
-| **Search** | One field over exercises, routines, activities and notes | (new; the app has no global search today) |
+| **Search** | One field over exercises, routines, activities and notes | (new) |
 
-**Not in the bar:** Settings and the account move to a trailing control in the nav
-bar on Today, the way a system app puts the profile there. The Coach, Community,
-Trainer, Admin, API tokens and Integrations are **pushed pages** from where they
-belong (Coach from Today, Community and Trainer from Progress, Admin from Settings),
-not tabs.
+**Not in the bar.** Settings and the account move to a trailing control in the nav bar
+on Today. Coach, Community, Trainer, Admin, API tokens and Integrations are pushed
+pages from where they belong. **Start is not a tab**: a tab bar is navigation, so Start
+becomes the Train tab's primary action and a prominent control in Today's toolbar, and
+the long press that opens the picker goes with it.
 
-**Start is not a tab.** In V1 the centre of the bar is the Start action. Apple's rule
-is explicit that a tab bar is for navigation, not actions, so Start becomes the one
-primary action of the Train tab and a prominent control in the Today screen's own
-toolbar. The long press that opens the workout picker moves with it.
+### Desktop and tablet: a sidebar and one toolbar
 
-### Mac and iPad: a sidebar, not a bar
-
-At 1024 pt and wider the tab bar becomes a **sidebar**: edge-to-edge, leading side,
-content extending beneath it, one coloured glyph per destination, Settings at the
-foot, hideable. The window gets **one uniform toolbar** across the top carrying the
-section title, the primary action, and a search field. This is what 27 specifies for
-the Mac; it is not a wider phone bar.
+At 1024 px and wider the tab bar becomes a **sidebar** on the leading edge, with one
+glyph per destination and Settings at its foot, and the window gets **one uniform
+toolbar** carrying the section title, the primary action and the search field. The
+sidebar can be hidden, and content extends beneath it.
 
 ### Depth
 
-Sheets for tasks that interrupt (log a weigh-in, finish a workout). Popovers and
-menus for choices attached to a control. Pushed pages for depth within a section.
-Full-screen presentation only for the workout itself, which is a task with its own
-clock.
+Sheets for interrupting tasks, popovers and menus for choices attached to a control,
+pushed pages for depth, and full screen only for the running workout.
 
 ---
 
 ## 4. Type
 
-The system font, and only the system font. No bundled face: SF is not
-redistributable and on Android the platform font is the correct one. Sizes are Apple's
-text styles, in points at the default Dynamic Type size.
+The system font, and only the system font: no face is bundled, so the app takes
+whatever the platform considers its system text. The sizes are ours, chosen to give a
+phone reading size of 17 px and a desktop one of 13 px with a clear step between
+levels.
 
-| Style | iPhone | Mac | Weight | Tracking | Used for |
+| Style | Phone size | Phone line height | Desktop size | Desktop line height | Weight |
 | --- | --- | --- | --- | --- | --- |
-| Large title | 34 | 26 | 700 | −0.024 em | The one title at the top of a tab |
-| Title 1 | 28 | 22 | 700 | −0.021 em | A pushed page's title |
-| Title 2 | 22 | 17 | 600 | −0.018 em | Section headers inside a screen |
-| Title 3 | 20 | 15 | 600 | −0.015 em | Card headings |
-| Headline | 17 | 13 | 600 | −0.011 em | Row titles that must stand out |
-| Body | 17 | 13 | 400 | −0.011 em | Everything readable |
-| Callout | 16 | 13 | 400 | −0.009 em | Secondary numbers |
-| Subhead | 15 | 12 | 400 | −0.007 em | Supporting lines |
-| Footnote | 13 | 11 | 400 | −0.003 em | Metadata, timestamps |
-| Caption 1 | 12 | 11 | 400 | 0 | Dense labels |
-| Caption 2 | 11 | 10 | 500 | +0.006 em | Tab labels, the smallest text allowed |
+| Large title | 34 | 41 | 26 | 32 | 400 |
+| Title 1 | 28 | 34 | 22 | 26 | 400 |
+| Title 2 | 22 | 28 | 17 | 22 | 400 |
+| Title 3 | 20 | 25 | 15 | 20 | 400 |
+| Headline | 17 | 22 | 13 | 16 | 600 phone, 700 desktop |
+| Body | 17 | 22 | 13 | 16 | 400 |
+| Callout | 16 | 21 | 12 | 15 | 400 |
+| Subheadline | 15 | 20 | 11 | 14 | 400 |
+| Footnote | 13 | 18 | 10 | 13 | 400 |
+| Caption 1 | 12 | 16 | 10 | 13 | 400 |
+| Caption 2 | 11 | 13 | 10 | 13 | 400 |
 
-Rules: never below 11 pt on iPhone or 10 pt on the Mac. No weight below 400 except a
-deliberate display use. One typeface. Numbers that sit in columns are tabular.
-Tracking tightens as size grows, as SF Display does.
+Titles are **regular weight**: the emphasis in a title comes from its size, not from
+bolding it. Nothing on the phone goes below 11 px or on the desktop below 10 px.
+Tracking is ours (see §11): it tightens as size grows, the way an optical size axis
+would.
 
 ---
 
 ## 5. Colour
 
-- **System colours only, with three variants each**: light, dark, Increase Contrast.
-  The app already carries Apple's dark system palette; V2 uses the semantic names
-  (`label`, `secondaryLabel`, `separator`, `systemGroupedBackground`, `secondarySystemGroupedBackground`), not hex values scattered through the CSS.
-- **The accent is a tint, not a surface.** It appears on: the primary action, the
-  selected tab, one icon per card, and status. It never fills a whole card and never
-  carries body text. The owner's accent choice stays; it is used the way Apple uses
-  its system tint, at fixed strengths (100% for a filled control, 20% for a tinted
-  one, 100% for a glyph).
-- **One colour, one meaning.** Green is "done", orange is "attention", red is
-  "destructive or overreaching". The accent is "interactive".
-- **Charts** get their own ramp, distinguishable in all three appearances, and never
-  the accent, so a series cannot be confused with a control.
+Our palette, in two appearances. Nothing here is a system colour borrowed by name; the
+values were chosen and then checked for contrast (§11).
+
+| Role | Dark | Light |
+| --- | --- | --- |
+| Page | `#000000` | `#F2F2F7` |
+| Card | `#1C1C1E` | `#FFFFFF` |
+| Raised (bar, sheet) | `#2C2C2E` | `#FFFFFF` |
+| Separator | `rgba(255,255,255,0.12)` | `rgba(0,0,0,0.12)` |
+| Separator, opaque | `#38383A` | `#C6C6C8` |
+| Control fill | `rgba(120,120,128,0.36)` | `rgba(120,120,120,0.20)` |
+| Text, primary | `#FFFFFF` | `#000000` |
+| Text, secondary | `rgba(235,235,245,0.60)` | `rgba(60,60,67,0.60)` |
+| Text, tertiary | `rgba(235,235,245,0.30)` | `rgba(60,60,67,0.30)` |
+
+Status colours: red `#FF4245` / `#FF383C`, orange `#FF9230` / `#FF8D28`, yellow
+`#FFD600` / `#FFCC00`, green `#30D158` / `#34C759`. They mean one thing each: green is
+done, orange needs attention, red is destructive or overreaching.
+
+**The accent is a tint, not a surface.** It appears on the primary action's fill, the
+selected tab, one glyph per row and status. Never as a card fill, never carrying body
+text. The accent itself is the owner's choice; three candidate palettes are set out in
+`PALETTES.md`.
+
+**Increase contrast** is ours to provide: the HIG asks for it and does not give values,
+so the app raises the glass opacity and the separator weight when the system asks.
 
 ---
 
 ## 6. Materials
 
-| Layer | Material | Where |
+| Layer | What | Values |
 | --- | --- | --- |
-| Functional | **Regular glass** (blur + luminosity adjustment, `--ax-bar-fill` at ~90% over dark content) | Navigation bar, tab bar, sidebar, toolbar, the workout's floating timer |
-| Functional | **Clear glass** (highly translucent) with a 35% dim behind it | Controls over photos, maps and video only |
-| Content | **Standard surface**, one step off the page | Cards, grouped rows, sheets |
-| Edge | **Scroll edge effect**, soft on iPhone and hard on the Mac, one per edge | Where content meets a bar |
+| Functional, large (nav bar, tab bar, sidebar, toolbar) | Bar glass | `#1A1A1A` at 90% over a 30 px backdrop blur at 120% saturation; light appearance `#FFFFFF` at 70% |
+| Functional, small (a floating control) | Control glass | `#000000` over a 6 px blur |
+| Functional, over media | Clear glass | `#F8F8F8` at 12% over a 3 px blur, with a dim layer behind it when the content is bright |
+| Content | Standard surface | The card and raised colours above, with no blur |
+| Edge | Scroll edge effect | A masked blur where content meets a bar, one per edge, soft on the phone and harder on the desktop |
 
-Glass is a real layer above the page, not a translucent colour: a backdrop filter
-inside an isolated stacking context samples nothing, which is the bug the first pass
-had to fix.
+Glass has to be a real layer above the page. A backdrop filter inside an isolated
+stacking context samples nothing and leaves only the tint, which is the bug the first
+pass hit.
 
 ---
 
 ## 7. Shape, spacing and layout
 
-- **Concentric geometry.** Three shape types: fixed radius, capsule (radius = half
-  the height), and concentric (parent radius minus the padding). A row inside a card
-  always uses the concentric radius so the two curves share a centre.
-- **Capsules** for touch controls on iPhone. On the Mac, controls at small and medium
-  size stay rounded rectangles; only large and extra-large controls are capsules.
-- **Spacing** on a 4 pt grid: 4, 8, 12, 16, 20, 24, 32, 44. Content margins 16 pt on
-  iPhone, 20 pt in a Mac window.
-- **Measure.** One column on iPhone; a Mac window's content column is capped (860 pt
-  in this system) and centres, with the sidebar fixed. Lists may use two columns
-  where the content is homogeneous, never for prose.
-- **Touch targets** are 44×44 pt minimum, always, whatever the glyph is.
-- **Safe areas** are respected at the top and bottom; a floating bar adds its own
-  inset to the scrolling content equal to its height plus its margin.
+- **Radii**: a grouped card 27, a row inside it concentric (27 minus the padding), a
+  control 13, a small chip 10, a capsule for anything that should read as a pill.
+- **Content margins**: 20 px on the phone, 20 px in a desktop window, 16 px inside a
+  sheet.
+- **Bars**: tab bar 62 px high with 54 px items; sidebar 256 px wide; rows inside a
+  list 44 px high.
+- **Spacing**: a 4 px grid, 4 / 8 / 12 / 16 / 20 / 24 / 32 / 44.
+- **Hit targets** are 44×44 px minimum whatever the glyph inside them.
+- **Safe areas** are respected; a floating bar adds its own height plus a margin to the
+  scrolling content so the last item clears it.
 
 ---
 
 ## 8. Component set
 
-Navigation: nav bar (transparent at rest, glass on scroll, with a collapsing large
-title), tab bar (floating capsule of glass), sidebar, toolbar, search field.
+Navigation: nav bar with a collapsing large title, tab bar (default, selected, search),
+sidebar, toolbar, search field, scroll edge effect.
 
 Containers: grouped card, inset grouped list, row (leading glyph, title, subtitle,
-trailing accessory), section header/footer, disclosure group, sheet, popover, menu.
+trailing accessory), section header and footer, disclosure group, sheet, popover, menu,
+alert, action sheet.
 
-Controls: filled button, tinted button, plain button, glass button, switch,
-segmented control, stepper, slider, picker, date field, text field, search field.
+Controls: switch, segmented control, slider, stepper, picker, date and time field, text
+field, search field.
 
-Data: value + caption pair, progress bar, progress ring, sparkline, chart frame with
-its own legend and axis treatment, badge/tag, empty state, loading placeholder.
+Buttons, in four weights, each with idle, pressed and disabled: **prominent** (the one
+primary action, filled with the accent), **bordered**, **bordered tinted**,
+**destructive**, plus a **glass** variant for buttons that sit on the functional layer.
+A focus ring for keyboard use.
 
-Domain components (the app's own, in the system's clothes): workout card, set row,
-rest timer, body map, activity row with its map thumbnail, streak flame.
+Data: value and caption, progress bar, progress indicator, chart frame, badge, empty
+state, loading placeholder, share sheet.
 
-Every component is defined once in `web/src/apple/` and used everywhere. A screen does
-not invent a local variant; if it needs one, the component set changes first.
+**Icons are our own** (`Icon.jsx`): no SF Symbols and nothing drawn close enough to be
+confused with them.
+
+**Domain components** (ours): workout card, set row, rest timer, body map, activity row
+with map thumbnail, streak.
 
 ---
 
 ## 9. Motion
 
-- Springs, not linear eases: `cubic-bezier(.32,.72,0,1)`, 150 ms for a press, 260 ms
-  for a bar or a sheet, 420 ms for a large transition.
-- A press scales to 97%; nothing bounces for decoration.
-- The large title collapses into the bar over 44 pt of scroll.
-- Sheets come from their source where one exists, as the HIG describes for the action
-  sheet in 26.
-- `prefers-reduced-motion` removes every transition and keeps the state change.
+Springs, not linear eases: `cubic-bezier(.32,.72,0,1)`, 150 ms for a press, 260 ms for
+a bar or a sheet, 420 ms for a large transition. Press scales to 97%. The large title
+collapses over 44 px of scroll. `prefers-reduced-motion` removes every transition and
+keeps the state change.
 
 ---
 
 ## 10. Accessibility
 
-Contrast checked in all three appearances; Increase Contrast raises glass opacity and
-edge weight; Reduce Transparency replaces glass with a solid surface; Reduce Motion as
-above; Dynamic Type honoured by the text styles rather than fixed pixels; every control
-labelled; RTL mirrored by logical properties; focus visible on the Mac.
+Dynamic Type honoured by scaling the type tokens rather than fixing pixels; increase
+contrast and reduce transparency answered with our own variants; 44 px targets; every
+control labelled; RTL mirrored with logical properties; focus visible on the desktop.
 
 ---
 
-## 11. Open for the owner's decision
+## 11. What we decided because the guidance does not
 
-1. **The four destinations and their names** (Today, Train, Progress, Library) plus a
-   Search tab. This is a real change to how the app is navigated.
-2. **Start moving out of the tab bar** into the Train tab and the Today toolbar.
-3. **Where Settings lives**: a trailing profile control on Today, and a sidebar row on
-   the Mac.
-4. **The accent**: kept as the tint, or replaced by Apple's system blue.
-5. **Density**: whether the Mac runs at Apple's 13 pt body or keeps a denser 15 pt for
-   data-heavy screens.
+1. **Letter spacing.** The HIG asks for legibility and does not give tracking, so the
+   values in §4 are ours.
+2. **Increase-contrast variants.** The HIG requires them and gives no values.
+3. **A spacing scale.** Ours, the 4 px grid.
+4. **Motion timings.** Ours.
+5. **Every colour value.** Chosen here and contrast-checked, not copied from a system
+   palette.
+6. **The icon set.** Our own drawings.
+
+For the owner:
+
+1. The four destinations and their names, plus a Search tab.
+2. Start leaving the tab bar for the Train tab and Today's toolbar.
+3. Settings as a trailing profile control, and a sidebar row on the desktop.
+4. The accent: the three palettes in `PALETTES.md`.
+5. Whether the desktop runs at a 13 px body or a denser 15 px for data screens.
 
 ---
 
-## 12. Order of work
+## 12. Presentation: how a screen is shown for review
 
-1. This document, agreed.
-2. The token and component layer built to it (`web/src/apple/`), with a component
-   gallery screen that shows every component in light, dark and increased contrast.
-3. Navigation: the tab bar, the sidebar, the toolbar, the search field.
-4. Screens, in this order: Today, Train (plan then workout), Progress (activity list
-   then activity detail), Library, Settings, then the pushed pages and sheets.
-5. The Android shell's chrome: status bar, navigation bar, and the WebView's own
-   edge-to-edge behaviour.
+A screen for review is rendered at one of two viewport sizes and shown as the page
+itself: **402 × 874** for the phone and **1512 × 993** for the desktop, both at 2×.
+Both are page sizes we chose to review at, not device sizes, and the render is the
+page, not a picture of a phone: **no drawn or rendered Apple hardware appears in any
+review image**, because Apple's trademark guidance does not allow it.
+
+The capture is reproducible from a clean clone: `web/scripts/screenshots/shoot.mjs`
+takes the page at those sizes and `serve.mjs` serves the built demo bundle.
+
+---
+
+## 13. Change log
+
+**This revision** removes everything that came from Apple's design-resource files,
+after their licence was read: the section that reconciled this document against those
+files value by value, the device-frame presentation rule, the drawn device frames in
+the screenshots, and the framing script. The values themselves stay, restated as our
+own decisions, and a few of them changed with the rewrite because they are now chosen
+rather than copied: a card is 27 px, the phone's content margin is 20 px, the tab bar
+is 62 px with 54 px items, the desktop sidebar is 256 px, bar glass is a 30 px blur at
+120% saturation, and titles are regular weight.

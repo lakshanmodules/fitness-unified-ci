@@ -236,7 +236,7 @@
   max-width: 460px;
   margin-inline: auto;
   height: var(--ax-tabbar-h);
-  padding: 6px 8px;
+  padding: 4px 8px;
   border-radius: var(--ax-r-capsule);
   border-top: 0;
   background: var(--ax-bar-fill);
@@ -249,6 +249,7 @@
 }
 :root[data-theme="light"] #tabbar { background: var(--ax-bar-fill); }
 #tabbar button {
+  min-height: 54px;
   font-family: var(--ax-text);
   font-size: var(--ax-caption-2); font-weight: 500; letter-spacing: var(--ax-caption-2-ls);
   gap: 2px; padding: 6px 4px;
@@ -289,8 +290,8 @@
   padding: 10px 10px 12px;
   display: flex; flex-direction: column; gap: 2px;
   background: color-mix(in srgb, var(--bg-el) 78%, transparent);
-  -webkit-backdrop-filter: blur(34px) saturate(180%);
-  backdrop-filter: blur(34px) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--ax-glass-blur)) saturate(var(--ax-glass-sat));
+  backdrop-filter: blur(var(--ax-glass-blur)) saturate(var(--ax-glass-sat));
   border-inline-end: .5px solid var(--ax-glass-edge);
   font-family: var(--ax-text);
 }
