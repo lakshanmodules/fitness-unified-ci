@@ -202,6 +202,31 @@ confused with them.
 **Domain components** (ours): workout card, set row, rest timer, body map, activity row
 with map thumbnail, streak.
 
+### Built so far
+
+The first slice of the set is in `web/src/apple/components.jsx`, with its rules in
+`web/src/apple/system.css`: `Button` (prominent, bordered, tinted, destructive, glass,
+three sizes, idle/pressed/disabled), `Group`, `Row`, `SectionHead`, `Toggle`,
+`Segmented`, `Tag`, `Bar`, `SearchField`, `Value`, `Empty`. A screen takes its controls
+from there; a control that is missing is added to that file first, with its states.
+
+Every component can be seen at once on the gallery page, which is reachable only by
+typing it: `#/kit` in the app's own URL, with `?theme=dark` or `?theme=light`, and
+`&contrast=more` for Increase Contrast. Nothing in the product links to it, and its two
+switches change the page only, never the saved settings. It is the place to check a new
+control against the theme and the accent before a screen uses it.
+
+![The component set, dark](screenshots/kit-dark-phone-402x874.png)
+![The component set, light](screenshots/kit-light-phone-402x874.png)
+![The component set, increased contrast](screenshots/kit-contrast-phone-402x874.png)
+![The component set, desktop](screenshots/kit-dark-mac-1512x993.png)
+
+Still to build: the navigation components (collapsing large title, toolbar, sidebar,
+scroll edge effect), sheets, popovers, menus, alerts, the slider, stepper, picker and
+date field, the chart frame, share sheet and loading placeholder, and the domain
+components at the end of this section. They arrive with the screens that need them,
+and each one is added to the gallery in the same pass.
+
 ---
 
 ## 9. Motion
@@ -265,3 +290,10 @@ own decisions, and a few of them changed with the rewrite because they are now c
 rather than copied: a card is 27 px, the phone's content margin is 20 px, the tab bar
 is 62 px with 54 px items, the desktop sidebar is 256 px, bar glass is a 30 px blur at
 120% saturation, and titles are regular weight.
+
+**The component layer, this pass.** The first slice of §8 is built and shown on the
+gallery page: buttons in five weights and three sizes, grouped cards with rows, section
+heads, switch, segmented control, tag, progress bar, search field, value with caption,
+empty state. Its rules are in `system.css` under the same tokens as everything else, and
+the gallery is the place a new control is checked in dark, light and increased contrast
+before a screen uses it.

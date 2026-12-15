@@ -365,3 +365,198 @@
   /* A Mac button is the size of its label, not the width of the window. */
   .ax-home .btn { width: auto; align-self: flex-start; min-width: 132px; }
 }
+
+/* ============================================================================
+   The component set (docs/v2/DESIGN-SYSTEM.md §8)
+   ----------------------------------------------------------------------------
+   Controls from the document, built here once. Everything below takes its colour,
+   shape and type from the tokens above; nothing is a one-off.
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- button -- */
+.ax-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 44px; padding: 0 18px;
+  border-radius: var(--ax-r-capsule);
+  font-family: var(--ax-text); font-size: var(--ax-body); font-weight: 600; letter-spacing: var(--ax-body-ls);
+  color: var(--label); background: var(--surface-2);
+  transition: transform var(--ax-dur-1) var(--ax-spring), background var(--ax-dur-1), opacity var(--ax-dur-1);
+}
+.ax-button--small { min-height: 34px; padding: 0 14px; font-size: var(--ax-subhead); font-weight: 500; }
+.ax-button:active { transform: scale(var(--ax-press)); }
+.ax-button:disabled { opacity: .4; }
+.ax-button__icon { font-size: 1.0625rem; --icon-stroke: 1.8; }
+
+/* prominent: the one primary action on a screen, filled with the tint */
+.ax-button--prominent { background: var(--acc); color: var(--on-acc); }
+.ax-button--prominent:active { background: var(--acc-2); }
+/* bordered: the ordinary action, a surface with a hairline */
+.ax-button--bordered { background: color-mix(in srgb, var(--surface-2) 70%, transparent); box-shadow: inset 0 0 0 .5px var(--ax-glass-edge), inset 0 .5px 0 var(--ax-glass-line); }
+/* tinted: the tint at 20%, for a secondary action that belongs to the accent */
+.ax-button--tinted { background: color-mix(in srgb, var(--acc) 20%, transparent); color: var(--acc-ink); }
+/* destructive */
+.ax-button--destructive { background: color-mix(in srgb, var(--red) 18%, transparent); color: var(--red); }
+/* glass: for a control that sits on the functional layer */
+.ax-button--glass { background: var(--ax-glass-fill); -webkit-backdrop-filter: blur(var(--ax-glass-blur)) saturate(var(--ax-glass-sat)); backdrop-filter: blur(var(--ax-glass-blur)) saturate(var(--ax-glass-sat)); box-shadow: inset 0 .5px 0 var(--ax-glass-line), inset 0 0 0 .5px var(--ax-glass-edge); }
+
+/* ----------------------------------------------------------------- group -- */
+.ax-group { margin: 0 0 var(--ax-group-gap); }
+.ax-group__title {
+  margin: 0 0 7px 4px;
+  font-size: var(--ax-footnote); font-weight: 600; letter-spacing: .02em; text-transform: uppercase;
+  color: var(--label-2);
+}
+.ax-group__body {
+  background: var(--surface);
+  border-radius: var(--ax-r-xl);
+  overflow: hidden;
+}
+.ax-group__footer { margin: 7px 4px 0; font-size: var(--ax-footnote); color: var(--label-2); line-height: var(--ax-footnote-lh); }
+
+/* ------------------------------------------------------------------- row -- */
+.ax-row {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  min-height: 44px; padding: 10px var(--ax-pad-card);
+  text-align: start; color: var(--label);
+  background: transparent;
+  font-family: var(--ax-text);
+  position: relative;
+}
+.ax-row + .ax-row::before {
+  content: ''; position: absolute; inset-inline-start: calc(var(--ax-pad-card) + 38px); inset-inline-end: 0; top: 0;
+  height: .5px; background: var(--sep-op, rgba(84,84,88,.34));
+}
+.ax-row:first-child::before { display: none; }
+.ax-row--tappable { transition: background var(--ax-dur-1); }
+.ax-row--tappable:active { background: var(--surface-2); }
+.ax-row:disabled { opacity: .45; }
+.ax-row__glyph {
+  width: 30px; height: 30px; flex: none; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--acc); color: var(--on-acc);
+}
+.ax-row__glyph .icn { font-size: 1rem; --icon-stroke: 1.9; }
+.ax-row__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.ax-row__title { font-size: var(--ax-body); letter-spacing: var(--ax-body-ls); line-height: var(--ax-body-lh); }
+.ax-row__subtitle { font-size: var(--ax-footnote); color: var(--label-2); line-height: var(--ax-footnote-lh); }
+.ax-row__value { font-size: var(--ax-body); color: var(--label-2); font-variant-numeric: tabular-nums; }
+.ax-row__chevron { color: var(--label-3); font-size: .9375rem; flex: none; }
+.ax-row__check { color: var(--acc); flex: none; }
+
+/* ------------------------------------------------------------ sectionhead -- */
+.ax-sectionhead { display: flex; align-items: baseline; justify-content: space-between; margin: 22px 4px 10px; }
+.ax-sectionhead h3 { margin: 0; font-size: var(--ax-title-3); font-weight: 600; letter-spacing: var(--ax-title-3-ls); }
+
+/* ---------------------------------------------------------------- switch -- */
+.ax-switch {
+  width: 51px; height: 31px; flex: none; border-radius: var(--ax-r-capsule);
+  background: var(--surface-3, #3a3a3c); position: relative;
+  transition: background var(--ax-dur-2) var(--ax-spring);
+}
+.ax-switch[aria-checked="true"] { background: var(--acc); }
+.ax-switch__knob {
+  position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%;
+  background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.28);
+  transition: transform var(--ax-dur-2) var(--ax-spring);
+}
+.ax-switch[aria-checked="true"] .ax-switch__knob { transform: translateX(20px); }
+
+/* ------------------------------------------------------------- segmented -- */
+.ax-segmented {
+  display: inline-flex; padding: 2px; gap: 2px;
+  background: color-mix(in srgb, var(--surface-2) 80%, transparent);
+  border-radius: var(--ax-r-md);
+}
+.ax-segmented__item {
+  min-height: 28px; padding: 0 12px; border-radius: calc(var(--ax-r-md) - 2px);
+  font-size: var(--ax-subhead); font-weight: 500; color: var(--label);
+  transition: background var(--ax-dur-1), box-shadow var(--ax-dur-1);
+}
+.ax-segmented__item.is-on { background: var(--surface-3, #3a3a3c); box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+
+/* ------------------------------------------------------------------- tag -- */
+.ax-tag {
+  display: inline-flex; align-items: center; min-height: 22px; padding: 0 9px;
+  border-radius: var(--ax-r-capsule);
+  font-size: var(--ax-footnote); font-weight: 500; letter-spacing: var(--ax-footnote-ls);
+}
+.ax-tag--neutral { background: color-mix(in srgb, var(--surface-2) 80%, transparent); color: var(--label-2); }
+.ax-tag--accent { background: color-mix(in srgb, var(--acc) 20%, transparent); color: var(--acc-ink); }
+.ax-tag--done { background: color-mix(in srgb, var(--green) 18%, transparent); color: var(--green); }
+.ax-tag--warn { background: color-mix(in srgb, var(--orange) 18%, transparent); color: var(--orange); }
+
+/* ------------------------------------------------------------------- bar -- */
+.ax-bar { height: 6px; border-radius: var(--ax-r-capsule); background: var(--surface-3, #3a3a3c); overflow: hidden; }
+.ax-bar__fill { display: block; height: 100%; border-radius: inherit; background: var(--acc); transition: width var(--ax-dur-2) var(--ax-spring); }
+.ax-bar.is-indeterminate .ax-bar__fill { width: 35%; animation: ax-bar-slide 1.4s var(--ax-spring) infinite; }
+@keyframes ax-bar-slide { 0% { transform: translateX(-40%) } 100% { transform: translateX(300%) } }
+@media (prefers-reduced-motion: reduce) { .ax-bar.is-indeterminate .ax-bar__fill { animation: none; width: 35%; opacity: .6 } }
+
+/* ---------------------------------------------------------------- search -- */
+.ax-search {
+  display: flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 10px;
+  border-radius: var(--ax-r-md); background: color-mix(in srgb, var(--surface-2) 80%, transparent);
+  color: var(--label-2);
+}
+.ax-search input {
+  flex: 1; min-width: 0; border: 0; background: none; color: var(--label);
+  font-family: var(--ax-text); font-size: var(--ax-body); letter-spacing: var(--ax-body-ls);
+}
+.ax-search input::placeholder { color: var(--label-3); }
+.ax-search__icon { font-size: .9375rem; }
+.ax-search__clear { color: var(--label-3); font-size: 1.0625rem; line-height: 1; padding: 4px; }
+
+/* ----------------------------------------------------------------- value -- */
+.ax-value { display: inline-flex; flex-direction: column; gap: 1px; }
+.ax-value__number { font-size: var(--ax-title-1); font-weight: 600; letter-spacing: var(--ax-title-1-ls); font-variant-numeric: tabular-nums; }
+.ax-value__unit { font-size: var(--ax-subhead); font-weight: 400; color: var(--label-2); margin-inline-start: 3px; }
+.ax-value__caption { font-size: var(--ax-footnote); color: var(--label-2); }
+
+/* ----------------------------------------------------------------- empty -- */
+.ax-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 32px 20px; }
+.ax-empty__icon { font-size: 1.75rem; color: var(--label-3); }
+.ax-empty__title { margin: 0; font-size: var(--ax-headline); font-weight: var(--ax-headline-w); }
+.ax-empty__body { margin: 0; font-size: var(--ax-footnote); color: var(--label-2); max-width: 32ch; line-height: var(--ax-footnote-lh); }
+
+/* ============================================================================
+   Component gallery (?kit) — a review surface, not a product screen
+   ========================================================================== */
+.ax-kit {
+  max-width: 860px; margin: 0 auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 24px) var(--ax-gutter) 140px;
+}
+.ax-kit__head { margin-bottom: 18px; }
+.ax-kit__head h1 { margin: 0 0 4px; font-size: var(--ax-large-title); font-weight: 600; letter-spacing: var(--ax-large-title-ls); line-height: var(--ax-large-title-lh); }
+.ax-kit__head p { margin: 0; font-size: var(--ax-footnote); color: var(--label-2); line-height: var(--ax-footnote-lh); }
+.ax-kit__switches { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.ax-kit__switchline { display: inline-flex; align-items: center; gap: 10px; font-size: var(--ax-subhead); }
+.ax-kit__stack { display: flex; flex-direction: column; gap: 10px; }
+.ax-kit__row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 4px 0; }
+.ax-kit__note { margin: 10px 4px 0; font-size: var(--ax-footnote); color: var(--label-2); line-height: var(--ax-footnote-lh); }
+.ax-kit__bar { flex: 1; min-width: 140px; }
+.ax-kit__values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 12px 4px 0; }
+.ax-kit__values .ax-value__number { font-size: var(--ax-title-2); letter-spacing: var(--ax-title-2-ls); }
+.ax-kit__type { padding: 6px var(--ax-pad-card) 10px; }
+.ax-kit__type p { margin: 0; padding: 7px 0; }
+.ax-kit__type p + p { border-top: .5px solid var(--sep-op); }
+.ax-row > .ax-search { flex: 1 1 150px; min-width: 120px; }
+.ax-row > .ax-segmented { flex: none; }
+
+/* The gallery's own Increase Contrast switch. The product does this with
+   @media (prefers-contrast: more) in tokens.css; a class lets the gallery show both
+   without changing an OS setting. Same values, plus stronger secondary text, which is
+   what increased contrast is for on a surface this dark. */
+.ax-kit-contrast {
+  --ax-glass-line: rgba(255, 255, 255, .34);
+  --ax-glass-edge: rgba(255, 255, 255, .22);
+  --label-2: rgba(235, 235, 245, .82);
+  --label-3: rgba(235, 235, 245, .55);
+  --sep-op: rgba(84, 84, 88, .62);
+}
+.ax-kit-contrast[data-theme="light"] {
+  --ax-glass-line: rgba(0, 0, 0, .3);
+  --ax-glass-edge: rgba(0, 0, 0, .22);
+  --label-2: rgba(60, 60, 67, .92);
+  --label-3: rgba(60, 60, 67, .6);
+  --sep-op: rgba(60, 60, 67, .45);
+}

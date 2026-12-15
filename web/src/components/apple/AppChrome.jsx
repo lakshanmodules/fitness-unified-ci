@@ -32,6 +32,7 @@ const TITLES = {
   history: 'History', workout: 'Workout', activities: 'Activities', gear: 'Gear', goals: 'Goals',
   health: 'Health', checkin: 'Check-in', measurements: 'Measurements', muscles: 'Muscles',
   journal: 'Journal', record: 'Record', community: 'Community', coach: 'Coach', admin: 'Admin',
+  kit: 'Kit',   // the component gallery, reachable only with ?kit
 }
 
 function useMediaQuery(query) {

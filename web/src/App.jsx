@@ -119,6 +119,11 @@ const Muscles = lazyView(() => import('./views/Muscles.jsx'))
 // The community library of the server (views/Community.jsx): only with LIBRARY=on and the module on.
 const Community = lazyView(() => import('./views/Community.jsx'))
 const SettingsRoute = lazyView(() => import('./views/Settings.jsx').then(m => ({ default: m.SettingsRoute })))
+// The V2 component gallery (docs/v2/DESIGN-SYSTEM.md §8). Review surface only: the route
+// exists when the URL asks for it with ?kit, and nothing in the product links to it.
+const Kit = lazyView(() => import('./views/Kit.jsx'))
+// HashRouter keeps the query inside the fragment (#/kit?theme=light), so look there.
+const KIT = /(?:^|[#?&/])kit(?:[?&/=]|$)/.test(typeof location === 'undefined' ? '' : location.hash)
 // The app tour's overlay (components/Tour.jsx): fetched when it opens, never before.
 const loadTour = () => import('./components/Tour.jsx')
 const Tour = lazy(loadTour)
@@ -438,6 +443,7 @@ function Shell() {
       <Route path="/connect/:id" element={<Connect />} />
       {/* Use your subscription: openGym as a connector in Claude, ChatGPT or Gemini (sub-connect-146). */}
       <Route path="/assistants" element={<Assistants />} />
+      {KIT && <Route path="/kit" element={<Kit />} />}
       <Route path="/settings" element={<SettingsRoute />} />
       <Route path="/settings/:page" element={<SettingsRoute />} />
       {/* The Coach screens gate themselves on the instance config; the routes exist whenever the
