@@ -274,8 +274,10 @@
 #tabbar button.start:active .cir { transform: scale(.92); }
 #tabbar button.start .cir .icn { font-size: 1.4375rem; }
 
-/* The page clears the floating bar. */
-#app { padding-bottom: calc(var(--ax-tabbar-h) + 30px + var(--sab)); }
+/* The page clears the floating bar: its height, the 10 px it sits above the bottom
+   edge, and an 18 px gap, so the last card can scroll clear of it rather than
+   sliding under the capsule. */
+#app { padding-bottom: calc(var(--ax-tabbar-h) + 10px + 18px + var(--sab)); }
 
 /* -------------------------------------------------- macOS 27 window ------- */
 /* The Mac gets the Mac's own structure: an edge-to-edge sidebar with coloured
