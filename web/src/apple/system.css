@@ -231,12 +231,13 @@
    with a rule on top. It keeps every destination and the centre Start. */
 #tabbar {
   inset-inline: 12px;
-  bottom: calc(10px + var(--sab));
+  /* Clear of the bottom edge and the home-indicator area, never flush with it. */
+  bottom: calc(14px + var(--sab));
   width: auto;
   max-width: 460px;
   margin-inline: auto;
   height: var(--ax-tabbar-h);
-  padding: 4px 8px;
+  padding: 6px 8px;
   border-radius: var(--ax-r-capsule);
   border-top: 0;
   background: var(--ax-bar-fill);
@@ -249,7 +250,7 @@
 }
 :root[data-theme="light"] #tabbar { background: var(--ax-bar-fill); }
 #tabbar button {
-  min-height: 54px;
+  min-height: 50px;
   font-family: var(--ax-text);
   font-size: var(--ax-caption-2); font-weight: 500; letter-spacing: var(--ax-caption-2-ls);
   gap: 2px; padding: 6px 4px;
@@ -278,7 +279,7 @@
 /* The page clears the floating bar: its height, the 10 px it sits above the bottom
    edge, and an 18 px gap, so the last card can scroll clear of it rather than
    sliding under the capsule. */
-#app { padding-bottom: calc(var(--ax-tabbar-h) + 10px + 18px + var(--sab)); }
+#app { padding-bottom: calc(var(--ax-tabbar-h) + 14px + 18px + var(--sab)); }
 
 /* -------------------------------------------------- macOS 27 window ------- */
 /* The Mac gets the Mac's own structure: an edge-to-edge sidebar with coloured
