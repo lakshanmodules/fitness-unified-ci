@@ -11,6 +11,11 @@ import { registerDailyFormSource } from './lib/daily-form.js'
 import './admin.css'
 import './coach.css'
 import './index.css'
+// The V2 design language: Apple's iOS 27 / macOS 27 system, layered over the
+// openGym sheet rather than replacing it, so screens keep working while they are
+// reworked one at a time.
+import './apple/tokens.css'
+import './apple/system.css'
 import { hideBoot, handOverFromLaunchScreen } from './lib/boot.js'
 import { guardFocusZoom } from './lib/viewport-zoom.js'
 import { initBuildCaps } from './lib/channel.js'
