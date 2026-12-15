@@ -26,6 +26,30 @@ function Tab({ active, icon, label, onClick, dot, tour }) {
 // How long a press on Start is held before it opens the picker instead (#930).
 export const START_HOLD_MS = 450
 
+// What the Start control does, wherever it is drawn: the tab bar's centre button,
+// and the Mac toolbar's Start button (components/apple/AppChrome.jsx). One copy,
+// so the two can never drift apart.
+export function useStartWorkout({ onStart, onPick }) {
+  const nav = useNavigate()
+  const S = useStore(s => s.S)
+  return () => {
+    if (!S.active) {
+      // Settings → Workout → Start button (#930): every tap asks which workout.
+      if (S.startPick === 'ask' && onPick) { onPick(); return }
+      // A day trained separately (#908) starts its next session not done yet.
+      if (dayApart(S, todayISO())) {
+        const ids = nextSessionIds(S, todayISO())
+        if (ids) { onStart(ids); return }
+      // A weekday can hold several routines; start the combined session if any of them has
+      // exercises, otherwise fall through to the picker.
+      // Today's plan done already: ask what to train instead of starting the same routine again.
+      } else if (planDoneOn(S, todayISO())) { if (onPick) { onPick(); return } }
+      else if (effectiveRoutines(S, todayISO()).some(r => r.ex.length)) { onStart(effectiveRoutineIds(S, todayISO())); return }
+    }
+    nav('/workout')
+  }
+}
+
 export default function TabBar({ onStart, onPick }) {
   const nav = useNavigate()
   const hold = useRef(null)
@@ -36,6 +60,7 @@ export default function TabBar({ onStart, onPick }) {
   // With the connection banner switched off, a sync problem shows as a dot on Home, the tab
   // Settings lives under (#369, #330).
   const trouble = useConnectionTrouble()
+  const startWorkout = useStartWorkout({ onStart, onPick })
   if (!user && !isGuest) return null
   const cur = loc.pathname.split('/')[1] || 'home'
   // A screen without a tab of its own lights the tab it is opened from (Muscles from both).
@@ -51,23 +76,10 @@ export default function TabBar({ onStart, onPick }) {
   }
 
   const running = !!S.active && cur !== 'workout' && !S.active.editingWorkoutId && !S.active.backfill && S.active.start > 0
-  const startWorkout = () => {
+  const onStartTap = () => {
     // The press was held: the picker is open already, and this click is its release.
     if (hold.current === 'fired') { hold.current = null; return }
-    if (!S.active) {
-      // Settings → Workout → Start button (#930): every tap asks which workout.
-      if (S.startPick === 'ask' && onPick) { onPick(); return }
-      // A day trained separately (#908) starts its next session not done yet.
-      if (dayApart(S, todayISO())) {
-        const ids = nextSessionIds(S, todayISO())
-        if (ids) { onStart(ids); return }
-      // A weekday can hold several routines; start the combined session if any of them has
-      // exercises, otherwise fall through to the picker.
-      // Today's plan done already: ask what to train instead of starting the same routine again.
-      } else if (planDoneOn(S, todayISO())) { if (onPick) { onPick(); return } }
-      else if (effectiveRoutines(S, todayISO()).some(r => r.ex.length)) { onStart(effectiveRoutineIds(S, todayISO())); return }
-    }
-    nav('/workout')
+    startWorkout()
   }
   // A long press on Start opens the picker (#930): today's plan on top, everything else below.
   // A tap still does what Start always did. Only with no workout running.
@@ -93,7 +105,7 @@ export default function TabBar({ onStart, onPick }) {
           A live session you stepped away from shows its running time instead of a word, the
           button still named Resume; a past workout being edited or logged after the fact has no
           clock to run. */}
-      <button data-tour="start" className={'start' + (S.active ? ' rec' : '') + (S.active && cur === 'workout' ? ' on' : '')} onClick={startWorkout}
+      <button data-tour="start" className={'start' + (S.active ? ' rec' : '') + (S.active && cur === 'workout' ? ' on' : '')} onClick={onStartTap}
         onPointerDown={holdStart} onPointerUp={holdEnd} onPointerLeave={holdEnd} onPointerCancel={holdEnd}
         onContextMenu={e => { if (!S.active && onPick) e.preventDefault() }}
         aria-label={running ? t('Resume') : undefined}>

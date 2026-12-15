@@ -57,6 +57,7 @@ import { useTourOffer } from './lib/tour-offer.js'
 import { exitWorkoutEdit, beginWorkout, bwSheet, finishWorkoutNow, confirmSheet } from './sheets.jsx'
 import { BrandMark } from './components/BrandLogo.jsx'
 import TabBar from './components/TabBar.jsx'
+import AppChrome from './components/apple/AppChrome.jsx'
 import Activities, { ActivityDetail } from './views/Activities.jsx'
 import Health from './views/Health.jsx'
 import Record from './views/Record.jsx'
@@ -475,6 +476,9 @@ function Shell() {
           including on the sign-in screen, when the server has just ended the session. */}
       <SyncBanner />
       {!noTabs && <TabBar onStart={startOrPreview} onPick={startPickerSheet} />}
+      {/* macOS 27 (wide windows only): the sidebar and the window's toolbar, which
+          stand in for the tab bar there. Renders nothing on a phone. */}
+      {!noTabs && <AppChrome onStart={startOrPreview} onPick={startPickerSheet} />}
       {!noTabs && authed && <ScrollTopButton off={loc.pathname === '/workout'} path={loc.pathname} />}
       <RestTimer />
       {/* A circuit's clock, the whole screen (lib/circuit.js): opened from its card in the workout. */}
