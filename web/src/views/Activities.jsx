@@ -13,6 +13,7 @@ import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import LineChart from '../components/LineChart.jsx'
 import TrackMap, { trackOf } from '../components/TrackMap.jsx'
+import { shareActivitySheet } from './ShareActivity.jsx'
 
 async function apiGet(path) {
   // lib/mobile-session.js: a cookie in the browser, a bearer token on the phone.
@@ -305,6 +306,8 @@ export function ActivityDetail() {
         <h1>{activity.name || t('Activity')}</h1>
         <div className="sub">{new Date(activity.start_time).toLocaleString()} · {TYPE_LABEL[activity.activity_type] ? t(TYPE_LABEL[activity.activity_type]) : activity.activity_type}</div>
       </div>
+      {/* The card for this activity (#19): FitShare's option set, drawn here and shared as a PNG. */}
+      <button className="iconbtn" onClick={() => shareActivitySheet(activity)} aria-label={t('Share this activity')}><Icon name="share" /></button>
     </div>
 
     <div className="list" style={{ marginBottom: 16 }}>
