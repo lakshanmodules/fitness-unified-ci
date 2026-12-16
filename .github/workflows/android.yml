@@ -105,6 +105,9 @@ jobs:
         working-directory: mobile
         env:
           TIER: ${{ matrix.tier }}
+          # The tier decides the applicationId, the label and the deep-link scheme, so the three
+          # builds install side by side instead of replacing each other.
+          APP_TIER: ${{ matrix.tier }}
           APP_VERSION_CODE: ${{ github.run_number }}
           APP_VERSION_NAME: 0.1.${{ github.run_number }}-${{ matrix.tier }}
         run: |

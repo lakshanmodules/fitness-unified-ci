@@ -274,3 +274,22 @@ def test_bad_app_parameters_are_refused(client, configured):
     )
     assert answer.status_code == 400
     assert answer.json()["code"] == "oidc-app"
+
+
+def test_each_tier_s_app_is_allowed_back_with_the_code(client, configured):
+    """Android v2.14: lite, plus and pro are three apps with three schemes. A sign-in started in
+    one of them must be able to come back to it, and a scheme that is not on the list still must
+    not."""
+
+    for scheme in ("fitnessunified", "fitnessunified-lite", "fitnessunified-plus", "fitnessunified-pro"):
+        answer = client.get(
+            f"/api/oidc/start?mode=app&return={scheme}://oidc&challenge=" + "c" * 43 + "&astate=" + "d" * 20,
+            follow_redirects=False,
+        )
+        assert answer.status_code in (302, 303), (scheme, answer.text)
+    refused = client.get(
+        "/api/oidc/start?mode=app&return=fitnessunified-ultra://oidc&challenge=" + "c" * 43 + "&astate=" + "d" * 20,
+        follow_redirects=False,
+    )
+    assert refused.status_code == 400
+    assert refused.json()["code"] == "oidc-return"

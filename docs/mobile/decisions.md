@@ -110,3 +110,18 @@ cheaply, the reversal is named.
     checklist called auto-pause and the spoken countdown "the SPA's", and they cannot be, because Android
     freezes the WebView with the screen off, so its timers and position callbacks stop, the same reason as
     decision 17. See #24.
+
+## Three tiers, three apps (his instruction, 16 Dec 2026)
+
+23. **lite, plus and pro are separate apps, not three builds of one.** Each tier gets its own
+    applicationId (`app.fitnessunified.lite`, `.plus`, `.pro`), its own label ("Fitness Unified Lite"
+    and so on), and therefore its own data directory, so all three install side by side and never
+    update over each other. A tier change means installing a second app, not upgrading, and his data
+    in the old tier stays where it is rather than moving. They share the signing key, so each tier can
+    still update itself later, and each tier's versionCode keeps rising on its own line.
+    Two consequences found while doing it: the FileProvider authority already derives from the
+    applicationId, so it separates itself; and the deep-link scheme does not, so each tier now answers
+    `fitnessunified-lite://`, `fitnessunified-plus://` or `fitnessunified-pro://`. Three apps claiming
+    one scheme would put a chooser in front of every sign-in return and could hand a link to the wrong
+    tier. The scheme is in `BuildConfig.APP_SCHEME` for anything that needs to build a link.
+    Health Connect permissions are per app: the first recording in each tier asks for them again.

@@ -49,7 +49,17 @@ STATE_MINUTES = 10
 HANDOFF_MINUTES = 5
 # The addresses the phone may be sent back to. A fixed list, checked before anything
 # else: an address that is not on it is exactly where a code must never go.
-APP_RETURNS = ("opengym://oidc",)
+#
+# One per app the phone can be: upstream's scheme, the fork's single one before Android v2.14, and
+# one per tier since, because lite, plus and pro are three separate apps and a code sent to the
+# wrong one lands in the wrong app (or opens a chooser) with a handoff it cannot use.
+APP_RETURNS = (
+    "opengym://oidc",
+    "fitnessunified://oidc",
+    "fitnessunified-lite://oidc",
+    "fitnessunified-plus://oidc",
+    "fitnessunified-pro://oidc",
+)
 
 
 class OpenGymOidcLink(TimestampMixin, Base):

@@ -55,6 +55,23 @@ The answer carries `next_step`:
 opens it directly through `@capacitor/app`'s browser (`OidcBrowserPlugin` is ported), with the
 redirect the server's `ALLOWED_REDIRECT_URIS` expects, and exchanges the session the same way.
 
+### The way back is the app's own scheme
+
+The system browser comes back through a URL scheme, and since Android v2.14 that scheme belongs to
+the app rather than to the tier-blind one before it: `fitnessunified-lite://`, `fitnessunified-plus://`
+and `fitnessunified-pro://`, because lite, plus and pro are three separate apps. iPhone and the
+browser keep `opengym://`. A return on the wrong scheme opens another app or a chooser, and the code
+in it cannot be redeemed there, so the SPA never builds one from a constant:
+
+- `lib/app-scheme.js` asks the Channel plugin for `appScheme` (and `tier`), falls back to
+  `fitnessunified` for an Android build from before v2.14, and to `opengym` everywhere else.
+- `lib/oidc-app.js` builds `return=<scheme>://oidc`, and `lib/openrouter-signin.js` builds
+  `<scheme>://openrouter`; `lib/widget-links.js` accepts every scheme the app answers, because the
+  widgets and notifications are built in Java and some of them still use `opengym://`.
+- The server keeps a fixed allowlist (`APP_RETURNS` in `backend/app/modules/opengym_compat/oidc.py`)
+  with one address per app it can send a code back to. A scheme that is not on it is refused before
+  anything else, which is what stops a code being delivered to someone else's app.
+
 ## 5. Screens, in openGym's design
 
 Two screens, both built from openGym's own components: the address step, then sign-in. On mobile

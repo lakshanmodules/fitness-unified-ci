@@ -9,11 +9,23 @@ android {
     // Every build needs a versionCode above the one already on the phone, or Android refuses the
     // install and the in-app updater cannot do its job. CI passes the run number in; a local build
     // falls back to 1 so nothing depends on it.
+    // The three tiers are three separate apps, not three builds of one: each has its own
+    // applicationId, its own label and therefore its own data directory, so lite, plus and pro can be
+    // installed side by side and never update over each other. A tier change means installing a second
+    // app, not upgrading. They share the signing key, so each tier can still update itself.
+    def appTier = (project.findProperty("appTier") ?: System.getenv("APP_TIER") ?: "lite").toString().toLowerCase()
+    if (!(appTier in ["lite", "plus", "pro"])) {
+        throw new GradleException("appTier must be lite, plus or pro, not " + appTier)
+    }
+    def tierLabel = "Fitness Unified " + appTier.substring(0, 1).toUpperCase() + appTier.substring(1)
+    // One scheme per tier too: three apps claiming the same one would make Android ask which app to
+    // open, and would let a sign-in return to the wrong one.
+    def tierScheme = "fitnessunified-" + appTier
     def appVersionCode = (project.findProperty("appVersionCode") ?: System.getenv("APP_VERSION_CODE") ?: "1").toInteger()
     def appVersionName = (project.findProperty("appVersionName") ?: System.getenv("APP_VERSION_NAME") ?: "0.1.0")
 
     defaultConfig {
-        applicationId "app.fitnessunified"
+        applicationId "app.fitnessunified." + appTier
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode appVersionCode
@@ -23,6 +35,14 @@ android {
         buildConfigField "String", "CHANNEL", '"sideload"'
         // Whether this build may ask for background location (openGym's gym reminder needs it).
         buildConfigField "boolean", "BACKGROUND_LOCATION", "true"
+        // Which tier this build is, and the scheme it answers, for anything that has to know.
+        buildConfigField "String", "TIER", '"' + appTier + '"'
+        buildConfigField "String", "APP_SCHEME", '"' + tierScheme + '"'
+        // The label is generated here rather than kept in strings.xml, because it differs per tier and
+        // a resource cannot be defined twice.
+        resValue "string", "app_name", tierLabel
+        resValue "string", "title_activity_main", tierLabel
+        manifestPlaceholders = [appScheme: tierScheme]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

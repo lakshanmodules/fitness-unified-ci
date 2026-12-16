@@ -17,12 +17,21 @@ describe('lib/oidc-app', () => {
     expect((await appPair()).verifier).not.toBe(p.verifier)
   })
 
-  it('asks for the exact return address and sends only the challenge', () => {
-    const u = new URL(startAddress('https://gym.example', fixedPair))
+  it('asks for the exact return address and sends only the challenge', async () => {
+    const u = new URL(await startAddress('https://gym.example', fixedPair))
     expect(u.pathname).toBe('/api/oidc/start')
     expect(u.searchParams.get('return')).toBe(APP_RETURN)
     expect(u.searchParams.get('challenge')).toBe(fixedPair.challenge)
     expect(u.toString()).not.toContain(fixedPair.verifier)
+  })
+
+  it('sends a phone back on its own tier\'s scheme, not on upstream\'s', async () => {
+    // Android v2.14: three apps, three schemes. A return on the wrong one opens another app or a
+    // chooser, so the address has to name the one that asked.
+    const u = new URL(await startAddress('https://gym.example', fixedPair, 'fitnessunified-pro://oidc'))
+    expect(u.searchParams.get('return')).toBe('fitnessunified-pro://oidc')
+    const { appReturn } = await import('./oidc-app.js')
+    expect(await appReturn()).toBe(APP_RETURN) // a browser: upstream's scheme, as before
   })
 
   it('redeems the code with the verifier when the state comes back', async () => {

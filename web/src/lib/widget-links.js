@@ -19,17 +19,21 @@
 // start only starts routines the profile has, and still goes through the weigh-in step, a
 // weigh-in link only fills the sheet in, saved by a tap on Save, and Finish only opens its sheet.
 import { MOBILE } from './mobile.js'
+import { knownScheme } from './app-scheme.js'
 import { parseSpokenWeight, convertWeight, weightInRange } from './voice.js'
 
+// Upstream's scheme, which the iPhone app and every Android build before v2.14 answer. The Android
+// shell has answered `fitnessunified[-<tier>]` since, and a link may arrive on any of them: the
+// widgets, the notifications and the shortcuts are built in Java, some of them still on this one.
 export const WIDGET_SCHEME = 'opengym'
 
 /** What a link asks for, or null for anything that is not one of ours. */
 export function parseWidgetLink (url) {
   if (typeof url !== 'string') return null
-  const m = /^opengym:\/\/([a-z-]+)\/?(?:\?(.*))?$/i.exec(url.trim())
-  if (!m) return null
-  const what = m[1].toLowerCase()
-  const q = new URLSearchParams(m[2] || '')
+  const m = /^([a-z][a-z0-9+.-]*):\/\/([a-z-]+)\/?(?:\?(.*))?$/i.exec(url.trim())
+  if (!m || !knownScheme(m[1])) return null
+  const what = m[2].toLowerCase()
+  const q = new URLSearchParams(m[3] || '')
   switch (what) {
     case 'home': return { to: '/' }
     case 'stats': return { to: '/stats' }

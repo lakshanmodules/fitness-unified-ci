@@ -13,6 +13,13 @@ may be built and handed out: see the grant below.
 
 There are no 480, 720 or 1080 builds in the Android release. Three tiers is all that exists there.
 
+## Three apps, not three builds of one
+
+Each tier has its own applicationId (`app.fitnessunified.lite`, `.plus`, `.pro`), its own label and its
+own data directory, so they install side by side and never replace each other. **Changing tier means
+installing a second app, not upgrading**, and the data in the old one stays put. They share the signing
+key, so each tier can still update itself.
+
 ## Format and naming
 
 - Animations are **animated WebP** in every tier (VP8X container with an ANIM chunk), not MP4. The
