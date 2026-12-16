@@ -150,7 +150,7 @@ export function blockerCopy(blocker, { native = false } = {}) {
         title: t('Location is off'),
         text: native
           ? t('Your phone’s location is switched off, so this activity cannot be tracked. Turn it on and start again.')
-          : t('This device is not giving a location, so this activity cannot be tracked. Turn location on and start again.'),
+          : t('This page is not being given a location. Turn location on for this site in the address bar’s site settings, and in the device’s own settings, then try again. Everything else keeps working without it.'),
         action: native ? t('Turn on location') : t('Try again'),
       }
     case LOCATION_IMPRECISE:
@@ -237,4 +237,42 @@ export async function onResumed(handler) {
   } catch {
     return () => {}
   }
+}
+
+
+/**
+ * Ask once, when a person does something that needs a fix, and re-check when they come back.
+ *
+ * This is the browser-side half of the location-off instruction: a page cannot open the device's
+ * settings, so the popup says where to switch location on and offers "Try again", which re-probes
+ * after the browser has had its chance to ask. `{ ok, readiness, prompted }`; nothing is blocked,
+ * and a person who dismisses it loses only the feature that needed the fix.
+ */
+export async function askLocationOn({ readiness = startReadiness, ask = null } = {}) {
+  const first = await readiness({ sensors: [] })
+  if (first.locationEnabled) return { ok: true, readiness: first, prompted: false }
+  const confirmed = ask
+    ? await ask({ native: first.native, blocker: LOCATION_OFF, copy: blockerCopy(LOCATION_OFF, { native: first.native }) })
+    : await askOnce({ native: first.native })
+  if (!confirmed) return { ok: false, readiness: first, prompted: true }
+  if (!first.native) await requestLocationPermission()
+  else await openBlockerSettings(LOCATION_OFF)
+  const after = await readiness({ sensors: [] })
+  return { ok: after.locationEnabled, readiness: after, prompted: true }
+}
+
+/** The one popup: the app's own confirm sheet, with the copy for the device we are on. */
+async function askOnce({ native }) {
+  const copy = blockerCopy(LOCATION_OFF, { native })
+  const { confirmSheet } = await import('../sheets.jsx')
+  return new Promise(resolve => {
+    confirmSheet({
+      title: copy.title,
+      message: copy.text,
+      confirmText: copy.action || t('Try again'),
+      cancelText: t('Not now'),
+      onConfirm: () => resolve(true),
+      onCancel: () => resolve(false),
+    })
+  })
 }

@@ -115,3 +115,42 @@ describe('the words', () => {
     expect(blockerCopy(BLUETOOTH_OFF, { native: true }).action).toBe('Turn on Bluetooth')
   })
 })
+
+// The location-off popup: asked once, at the moment a page needs a fix, and re-checked after.
+import { askLocationOn } from './location.js'
+
+describe('askLocationOn', () => {
+  const off = () => ({ locationEnabled: false, ready: false, blockers: ['location_off'], native: false })
+  const on = () => ({ locationEnabled: true, ready: true, blockers: [], native: false })
+
+  it('does not ask when a fix is already available', async () => {
+    const ask = vi.fn()
+    const answer = await askLocationOn({ readiness: async () => on(), ask })
+    expect(answer.ok).toBe(true)
+    expect(answer.prompted).toBe(false)
+    expect(ask).not.toHaveBeenCalled()
+  })
+
+  it('asks once, and reports that it asked', async () => {
+    const ask = vi.fn(async () => false)
+    const answer = await askLocationOn({ readiness: async () => off(), ask })
+    expect(answer.ok).toBe(false)
+    expect(answer.prompted).toBe(true)
+    expect(ask).toHaveBeenCalledTimes(1)
+  })
+
+  it('re-checks after the person says yes, and takes the second answer', async () => {
+    let calls = 0
+    const readiness = async () => { calls += 1; return calls === 1 ? off() : on() }
+    const answer = await askLocationOn({ readiness, ask: async () => true })
+    expect(answer.ok).toBe(true)
+    expect(calls).toBe(2)
+  })
+
+  it('tells a browser where to switch it on, because a page cannot open the device settings', () => {
+    const copy = blockerCopy(LOCATION_OFF, { native: false })
+    expect(copy.text).toContain('site settings')
+    expect(copy.text).toContain('device')
+    expect(copy.action).toBe('Try again')
+  })
+})
