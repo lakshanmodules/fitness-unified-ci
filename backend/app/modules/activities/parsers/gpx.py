@@ -68,6 +68,8 @@ def parse(data: bytes) -> ParsedActivity:
         if stamp is None:
             continue
         current = (point.latitude, point.longitude)
+        # The step is kept: the speed below needs it, and by then `previous` is this point.
+        step = 0.0
         if previous is not None:
             step = _haversine(previous, current)
             # Ignore GPS jitter below a metre.
@@ -86,7 +88,7 @@ def parse(data: bytes) -> ParsedActivity:
 
         if previous_time is not None:
             seconds = max((stamp - previous_time).total_seconds(), 0.0)
-            speed.append(round(_haversine(previous, current) / seconds, 3) if seconds else 0.0)
+            speed.append(round(step / seconds, 3) if seconds else 0.0)
         else:
             speed.append(0.0)
         previous_time = stamp
