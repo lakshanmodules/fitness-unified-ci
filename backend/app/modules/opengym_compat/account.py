@@ -479,6 +479,11 @@ def admin_users(
     rows = []
     for u in users:
         state = _state_of(db, u.id)
+        # When the app last wrote this profile's document, which is what "last sync" means. The user
+        # row's own updated_at is the sign-up time until something else touches it, so a profile that
+        # has never synced would have read "last sync just now".
+        doc = db.get(OpenGymState, u.id)
+        last_sync = doc.updated_at if doc is not None and doc.updated_at else None
         rows.append(
             {
                 "id": str(u.id),
@@ -489,7 +494,10 @@ def admin_users(
                 "owner": u.is_owner,
                 "invitedBy": None,
                 "workouts": _workout_count(state),
-                "lastSync": u.updated_at.isoformat() if u.updated_at else None,
+                # Milliseconds, not an ISO string: the admin screen subtracts this from Date.now(),
+                # so a string made the row read "last sync NaN d ago" for every profile. Null when
+                # the profile has never synced, which the screen shows as "never".
+                "lastSync": int(last_sync.timestamp() * 1000) if last_sync else None,
                 "hasPush": False,
                 "live": None,
                 "password": True,

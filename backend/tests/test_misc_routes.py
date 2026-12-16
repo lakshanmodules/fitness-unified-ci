@@ -221,3 +221,36 @@ def test_the_coach_card_is_told_it_is_off(client):
     assert body["enabled"] is False
     assert body["providers"][0]["id"] == "openrouter"
     assert body["runtime"]["ok"] is False
+
+
+def test_last_sync_is_milliseconds_and_never_a_string(client):
+    """The admin row does `Date.now() - lastSync`, so an ISO string printed "last sync NaN d ago"."""
+
+    from datetime import datetime, timezone
+
+    from app.modules.opengym_compat.routes import OpenGymState
+
+    signed_in(client)
+    with Session(get_engine()) as db:
+        user = db.scalar(select(User).where(User.username == "lakshan"))
+        user.is_admin = True
+        db.merge(OpenGymState(user_id=user.id, rev=1, state={"workouts": []}))
+        db.commit()
+        doc = db.get(OpenGymState, user.id)
+        doc.updated_at = datetime(2026, 12, 14, 9, 30, tzinfo=timezone.utc)
+        db.commit()
+    client.post("/api/login/password", json={"name": "lakshan", "password": "correct-horse-9"})
+    row = client.get("/api/admin/users").json()["users"][0]
+    assert isinstance(row["lastSync"], int), row["lastSync"]
+    assert row["lastSync"] == 1797240600000  # 2026-12-14T09:30:00Z in ms
+
+
+def test_a_profile_that_never_synced_says_so_with_null(client):
+    signed_in(client)
+    with Session(get_engine()) as db:
+        user = db.scalar(select(User).where(User.username == "lakshan"))
+        user.is_admin = True
+        db.commit()
+    client.post("/api/login/password", json={"name": "lakshan", "password": "correct-horse-9"})
+    row = client.get("/api/admin/users").json()["users"][0]
+    assert row["lastSync"] is None
