@@ -178,6 +178,11 @@ def account_delete(request: Request, db: Db, response: Response, body: DeleteIn 
         )
         if others is not None:
             return _fail(409, "the last admin cannot leave while other profiles remain", "last-admin")
+    # What they shared stops being shared before the account goes: openGym's own sweep, so a
+    # deleted person's items leave the library rather than outliving them.
+    from app.modules.opengym_compat.library import remove_user
+
+    remove_user(db, user.id)
     db.delete(user)
     db.commit()
     response.delete_cookie(SESSION_COOKIE, path="/")

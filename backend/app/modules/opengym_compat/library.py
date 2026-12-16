@@ -16,11 +16,12 @@ What is ours rather than a port:
 * with ``FU_LIBRARY`` off (the default, as openGym ships it) every route answers 404
   ``sharing-off`` and ``/api/config`` says nothing about the library.
 
-Deliberately not ported yet, and named so nobody mistakes them for done: the per-account
-request budgets (429 ``rate-limited``), the metadata check that refuses a photo carrying EXIF
-(``library/metadata.js``), and the account-deletion sweep that withdraws what a deleted person
-shared. Gyms are not built in this build, so an item naming a gym is refused with
-``gyms-not-built`` instead of pretending to check membership.
+Ported as well: the per-account request budgets (429 ``rate-limited``, one window per budget
+per profile, in this process - openGym's are in-memory too), the metadata check that refuses a
+photo still carrying EXIF (``library_media.py``, from ``library/metadata.js``), and the sweep an
+account deletion runs (``remove_user``) so what a deleted person shared stops being shared.
+Gyms are not built in this build, so an item naming a gym is refused with ``gyms-not-built``
+instead of pretending to check membership.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ import hashlib
 import json
 import re
 import shutil
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -638,6 +640,10 @@ def _check_media(db: DbSession, user: User, item_type: str, payload: dict) -> li
         size = path.stat().st_size
         if size > cap_mb * MB:
             raise LibraryError(413, "media-too-large", "that file is too big to share", {"maxMB": cap_mb})
+        # The second look at what the container still says about who, where and when.
+        from app.modules.opengym_compat.library_media import check_shareable
+
+        check_shareable(path, mime, size, {"soundSec": caps["soundSec"]})
         files.append({"hash": digest, "path": path, "ext": ext, "size": size})
     if missing:
         raise LibraryError(409, "media-missing", "upload these files first", {"missing": missing})
@@ -715,14 +721,49 @@ async def _body(request: Request) -> dict:
     return body if isinstance(body, dict) else {}
 
 
-def _guard(request: Request, db: DbSession) -> tuple[User | None, JSONResponse | None]:
-    """The library's front door: on, signed in. openGym's budgets are not ported."""
+# openGym's per-profile budgets (api/budgets.js), same names and numbers. A window per budget per
+# profile, in this process, as openGym's are: one worker behind one address never shares a budget
+# with another profile.
+BUDGETS: dict[str, tuple[int, int]] = {
+    "library.list": (600, 3600),
+    "library.publish": (20, 3600),
+    "library.edit": (60, 3600),
+    "library.report": (10, 3600),
+    "library.import": (120, 3600),
+    "admin.gyms": (300, 3600),
+}
+_WINDOWS: dict[tuple[str, str], list[float]] = {}
+
+
+def _take(budget: str, key: Any) -> int:
+    """0 when the caller is within budget, else the seconds to wait (openGym's window)."""
+
+    limit, window = BUDGETS[budget]
+    now = time.monotonic()
+    state = _WINDOWS.setdefault((budget, str(key)), [now, 0.0])
+    if now - state[0] >= window:
+        state[0], state[1] = now, 0.0
+    if state[1] >= limit:
+        return int(window - (now - state[0])) + 1
+    state[1] += 1
+    return 0
+
+
+def _guard(request: Request, db: DbSession, budget: str = "library.list") -> tuple[User | None, JSONResponse | None]:
+    """The library's front door: on, signed in, and within this route's budget."""
 
     if not library_on():
         return None, _fail(404, "the community library is off on this server", "sharing-off")
     user = _who(request, db)
     if user is None:
         return None, _fail(401, "not signed in")
+    wait = _take(budget, user.id)
+    if wait:
+        return None, JSONResponse(
+            status_code=429,
+            content={"error": "slow down a little", "code": "rate-limited", "retryAfter": wait},
+            headers={"Retry-After": str(wait)},
+        )
     return user, None
 
 
@@ -744,7 +785,7 @@ def list_shared(
 ):
     """Browse what this server shares: live items, plus one's own in any state."""
 
-    user, refused = _guard(request, db)
+    user, refused = _guard(request, db, "library.list")
     if refused:
         return refused
     words = [w for w in clean_text(q, 80).lower().split(" ") if w]
@@ -833,7 +874,7 @@ def get_shared(item_id: str, request: Request, db: Db):
 async def publish(request: Request, db: Db):
     """Share one of your own things, after the per-item consent."""
 
-    user, refused = _guard(request, db)
+    user, refused = _guard(request, db, "library.publish")
     if refused:
         return refused
     if _banned(db, user):
@@ -894,7 +935,7 @@ async def publish(request: Request, db: Db):
 async def edit_shared(item_id: str, request: Request, db: Db):
     """A new title, description or version. If-Match (or ``rev`` in the body) is what the editor saw."""
 
-    user, refused = _guard(request, db)
+    user, refused = _guard(request, db, "library.edit")
     if refused:
         return refused
     if _banned(db, user):
@@ -945,7 +986,7 @@ async def edit_shared(item_id: str, request: Request, db: Db):
 async def withdraw(item_id: str, request: Request, db: Db):
     """Stop sharing. Copies people took stay theirs."""
 
-    user, refused = _guard(request, db)
+    user, refused = _guard(request, db, "library.edit")
     if refused:
         return refused
     item = db.get(SharedItem, item_id)
@@ -963,7 +1004,7 @@ async def withdraw(item_id: str, request: Request, db: Db):
 async def import_shared(item_id: str, request: Request, db: Db):
     """Copy an item into your own profile: its payload, and its files into your own folder."""
 
-    user, refused = _guard(request, db)
+    user, refused = _guard(request, db, "library.import")
     if refused:
         return refused
     if _banned(db, user):
@@ -1011,7 +1052,7 @@ async def import_shared(item_id: str, request: Request, db: Db):
 async def report_shared(item_id: str, request: Request, db: Db):
     """Report what does not belong. Enough reports, or one licensing claim, hide it until an admin looks."""
 
-    user, refused = _guard(request, db)
+    user, refused = _guard(request, db, "library.report")
     if refused:
         return refused
     if _banned(db, user):
@@ -1045,7 +1086,7 @@ MOD_ACTIONS = ["approve", "hide", "restore", "remove"]
 
 
 def _admin_guard(request: Request, db: DbSession) -> tuple[User | None, JSONResponse | None]:
-    user, refused = _guard(request, db)
+    user, refused = _guard(request, db, "admin.gyms")
     if refused:
         return None, refused
     if not user.is_admin:
@@ -1161,3 +1202,30 @@ async def admin_set_sharing(user_id: str, request: Request, db: Db):
                             "action": "hide", "reason": "sharing paused"}
     db.commit()
     return {"ok": True, "banned": banned}
+
+
+def remove_user(db: DbSession, user_id: uuid.UUID) -> None:
+    """Account deleted: what they shared stops being shared, and they leave every list.
+
+    openGym's own sweep (``removeUser``): the item keeps its id and its file hashes - they say
+    nothing about anyone, and an admin can still remove a reported item - but its words go now,
+    not after the withdraw grace (that is for someone who may share it again, and they will not).
+    Copies other people took stay theirs. Their own upload folder goes with the account.
+    """
+
+    for item in db.scalars(select(SharedItem).where(SharedItem.owner_id == user_id)):
+        if item.status not in ("removed", "withdrawn"):
+            item.status = "withdrawn"
+        item.payload, item.title, item.desc, item.src = {}, "", "", None
+        item.updated_at = utcnow()
+    for item in db.scalars(select(SharedItem)):
+        if str(user_id) in (item.importers or []):
+            item.importers = [x for x in item.importers if x != str(user_id)]
+        if (item.copies or {}).get(str(user_id)) is not None:
+            item.copies = {k: v for k, v in (item.copies or {}).items() if k != str(user_id)}
+        if any((r or {}).get("by") == str(user_id) for r in item.reports or []):
+            item.reports = [({**r, "by": None} if (r or {}).get("by") == str(user_id) else r)
+                            for r in item.reports or []]
+    ban = db.get(ShareBan, user_id)
+    if ban is not None:
+        db.delete(ban)

@@ -304,3 +304,88 @@ def test_a_paused_person_cannot_share_and_their_items_step_out_of_sight(client, 
     assert refused.status_code == 403
     assert refused.json()["code"] == "banned"
     assert made["id"]
+
+
+# --- the three things the first cut did not port ---------------------------------------------
+
+# A JPEG that still carries its EXIF block, and the same file with it gone.
+EXIF_JPEG = (b"\xff\xd8" + b"\xff\xe1" + (0x0010).to_bytes(2, "big")
+             + b"Exif\x00\x00" + b"\x00" * 8 + b"\xff\xd9")
+EXIF_DIGEST = hashlib.sha256(EXIF_JPEG).hexdigest()
+WEBM = b"\x1a\x45\xdf\xa3" + b"\x00" * 32
+WEBM_DIGEST = hashlib.sha256(WEBM).hexdigest()
+
+
+def test_a_photo_that_still_says_where_it_was_taken_is_refused(client, library):
+    sign_in(client)
+    assert client.put(f"/api/media/{EXIF_DIGEST}", content=EXIF_JPEG).status_code == 200
+    refused = client.post("/api/shared", json={
+        "type": "exercise", "consent": consent(),
+        "payload": {"ex": {"n": "Band pull-apart"}, "media": {
+            "kind": "image", "hash": EXIF_DIGEST, "mime": "image/jpeg",
+            "size": len(EXIF_JPEG), "width": 1, "height": 1}},
+    })
+    assert refused.status_code == 422
+    assert refused.json()["code"] == "media-metadata"
+
+    # The same item with a picture that carries nothing passes: the refusal is the metadata,
+    # not the picture.
+    upload(client)
+    allowed = client.post("/api/shared", json={
+        "type": "exercise", "consent": consent(),
+        "payload": {"ex": {"n": "Band pull-apart"}, "media": REF},
+    })
+    assert allowed.status_code == 201, allowed.text
+
+
+def test_a_webm_is_asked_for_as_an_mp4(client, library):
+    sign_in(client)
+    assert client.put(f"/api/media/{WEBM_DIGEST}", content=WEBM).status_code == 200
+    refused = client.post("/api/shared", json={
+        "type": "exercise", "consent": consent(),
+        "payload": {"ex": {"n": "Squat"}, "media": {
+            "kind": "video", "hash": WEBM_DIGEST, "mime": "video/webm",
+            "size": len(WEBM), "width": 2, "height": 2}},
+    })
+    assert refused.status_code == 422
+    assert refused.json()["code"] == "media-webm"
+
+
+def test_publishing_has_a_budget_per_profile(client, library):
+    sign_in(client)
+    for n in range(20):
+        publish(client, title=f"Tip {n}")
+    over = client.post("/api/shared", json={"type": "tip", "title": "One more", "consent": consent(),
+                                           "payload": {"exId": "0001", "text": "hi"}})
+    assert over.status_code == 429
+    assert over.json()["code"] == "rate-limited"
+    assert int(over.headers["retry-after"]) > 0
+
+
+def test_deleting_an_account_takes_what_they_shared_with_it(client, library):
+    """Sam shares, the admin imports, sam deletes: the item goes, the copy stays."""
+
+    sign_in(client)
+    client.post("/api/logout")
+    sign_in(client, "sam")
+    upload(client)
+    made = client.post("/api/shared", json={
+        "type": "exercise", "consent": consent(),
+        "payload": {"ex": {"n": "Band pull-apart"}, "media": REF},
+    }).json()
+    client.post("/api/logout")
+
+    sign_in(client)
+    assert client.post(f"/api/shared/{made['id']}/import").status_code == 200
+    client.post("/api/logout")
+
+    sign_in(client, "sam")
+    assert client.post("/api/account/delete", json={"name": "sam"}).status_code == 200
+    client.post("/api/logout")
+
+    sign_in(client)
+    assert [item for item in client.get("/api/admin/shared").json()["items"]
+            if item["id"] == made["id"]] == []
+    assert client.get("/api/shared").json()["total"] == 0
+    # What the admin imported is theirs now, and stays after the account that shared it is gone.
+    assert client.get(f"/api/media/{DIGEST}").status_code == 200
