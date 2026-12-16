@@ -206,7 +206,8 @@ class CredentialIn(BaseModel):
     cid: str | None = None
     credential: dict[str, Any] | None = None
     name: str | None = None
-    # The owner proof Settings sends before adding a passkey.
+    # The owner proof Settings sends before adding a passkey: ProveOwner posts {current}.
+    current: str | None = None
     password: str | None = None
 
 
@@ -651,7 +652,8 @@ def create_device_link(
     if len(held) >= MAX_PASSKEYS:
         return _fail(response, 409, "this profile already has as many passkeys as it can hold", "passkey-limit")
     if user.hashed_password and not (
-        payload.password and verify_password(payload.password, user.hashed_password)
+        (payload.current or payload.password)
+        and verify_password(payload.current or payload.password, user.hashed_password)
     ):
         return _fail(response, 403, "that is not your password", "bad-proof")
     _drop_links(db, user.id)

@@ -322,6 +322,8 @@ class UnlinkIn(BaseModel):
 
 
 class ProofIn(BaseModel):
+    # ProveOwner posts the current password as {current}; the older shape is {password}.
+    current: str | None = None
     password: str | None = None
 
 
@@ -522,8 +524,9 @@ def pair_create(
     user = _current(request, db)
     if user is None:
         return _fail(response, 401, "not signed in")
+    proof = payload.current or payload.password
     if user.hashed_password and not (
-        payload.password and verify_password(payload.password, user.hashed_password)
+        proof and verify_password(proof, user.hashed_password)
     ):
         return _fail(response, 403, "that is not your password", "bad-proof")
     for row in db.scalars(select(PairCode).where(PairCode.user_id == user.id)).all():
