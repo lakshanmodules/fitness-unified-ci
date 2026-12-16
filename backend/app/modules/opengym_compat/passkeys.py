@@ -24,6 +24,7 @@ site cannot ride a challenge.
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import secrets
 import uuid
@@ -192,7 +193,16 @@ def _transports(credential: dict[str, Any]) -> list[str]:
     return [t for t in raw if isinstance(t, str)][:8]
 
 
+PAIR_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+class CodeIn(BaseModel):
+    code: str | None = None
+
+
 class CredentialIn(BaseModel):
+    # A device link's code travels with the ceremony's cid: the other device has no session.
+    code: str | None = None
     cid: str | None = None
     credential: dict[str, Any] | None = None
     name: str | None = None
@@ -559,4 +569,208 @@ def remove_passkey(
 
     audit(db, "auth.passkey.remove", actor=user)
     db.commit()
+    return {"ok": True, **_credential_state(db, user)}
+
+
+# ------------------------------------------------------------------ device links
+#
+# openGym's "add another device" (#95): a signed-in device shows a code, and the device
+# being added redeems it by creating a passkey of its own, which then signs it in. For
+# those few minutes the code is the whole credential, so it is twelve characters from the
+# pairing alphabet, stored only as a SHA-256, one per profile, and gone with the first
+# passkey made with it. Ported from openGym's api/device-link.js and the three routes in
+# api/server.js.
+
+DEVICE_LINK_TTL = timedelta(minutes=10)
+
+
+class DeviceLink(TimestampMixin, Base):
+    """A one-time device link: the hash of its code, never the code."""
+
+    __tablename__ = "opengym_device_links"
+
+    id: Mapped[str] = mapped_column(String(12), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    h: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+def _link_code() -> str:
+    raw = "".join(secrets.choice(PAIR_ALPHABET) for _ in range(12))
+    return raw[:4] + "-" + raw[4:8] + "-" + raw[8:]
+
+
+def _link_hash(code: str | None) -> str | None:
+    cleaned = "".join(ch for ch in (code or "").upper() if ch.isalnum())
+    if len(cleaned) != 12:
+        return None
+    return hashlib.sha256(("opengym-link:" + cleaned).encode("utf-8")).hexdigest()
+
+
+def _find_link(db: DbSession, code: str | None) -> DeviceLink | None:
+    h = _link_hash(code)
+    if h is None:
+        return None
+    row = db.scalar(select(DeviceLink).where(DeviceLink.h == h))
+    if row is None:
+        return None
+    if row.expires_at < utcnow():
+        db.delete(row)
+        db.commit()
+        return None
+    return row
+
+
+def _drop_links(db: DbSession, user_id: uuid.UUID) -> None:
+    for row in db.scalars(select(DeviceLink).where(DeviceLink.user_id == user_id)).all():
+        db.delete(row)
+    db.commit()
+
+
+@router.post("/account/device-link")
+def create_device_link(
+    payload: CredentialIn,
+    request: Request,
+    response: Response,
+    db: Annotated[DbSession, Depends(get_db)],
+) -> dict[str, Any]:
+    """Make the code another device redeems below.
+
+    Same proof as adding a passkey here, because the code is how a passkey gets added
+    there: the password, when the profile has one. A new code replaces the one before.
+    """
+
+    user = _current(request, db)
+    if user is None:
+        return _fail(response, 401, "not signed in")
+    if not _origin_ok(request):
+        return _fail(response, 403, "wrong origin")
+    held = db.scalars(select(OpenGymCredential).where(OpenGymCredential.user_id == user.id)).all()
+    if len(held) >= MAX_PASSKEYS:
+        return _fail(response, 409, "this profile already has as many passkeys as it can hold", "passkey-limit")
+    if user.hashed_password and not (
+        payload.password and verify_password(payload.password, user.hashed_password)
+    ):
+        return _fail(response, 403, "that is not your password", "bad-proof")
+    _drop_links(db, user.id)
+    code = _link_code()
+    expires = utcnow() + DEVICE_LINK_TTL
+    db.add(
+        DeviceLink(
+            id=secrets.token_hex(6),
+            user_id=user.id,
+            h=_link_hash(code) or "",
+            expires_at=expires,
+        )
+    )
+    db.commit()
+    from app.modules.opengym_compat.account import audit
+
+    audit(db, "auth.link.create", actor=user)
+    db.commit()
+    return {"code": code, "expires": int(expires.timestamp() * 1000)}
+
+
+@router.post("/device-link/options")
+def device_link_options(
+    payload: CodeIn,
+    request: Request,
+    response: Response,
+    db: Annotated[DbSession, Depends(get_db)],
+) -> dict[str, Any]:
+    """Step one from the other device, which has no session: the code is the credential.
+
+    Hands back creation options for the profile the code belongs to, and that profile's
+    name and id, so the screen can say where this device is being added. It does not use
+    the code up: a passkey prompt dismissed by mistake can be tried again.
+    """
+
+    link = _find_link(db, payload.code)
+    if link is None:
+        return _fail(response, 400, "that code is not valid any more", "link-invalid")
+    user = db.get(User, link.user_id)
+    if user is None or not user.is_active or user.deleted_at is not None:
+        return _fail(response, 400, "that code is not valid any more", "link-invalid")
+    existing = db.scalars(
+        select(OpenGymCredential).where(OpenGymCredential.user_id == user.id)
+    ).all()
+    if len(existing) >= MAX_PASSKEYS:
+        return _fail(response, 409, "this profile already has as many passkeys as it can hold", "passkey-limit")
+    rp_id, _origin = _rp(request)
+    options = generate_registration_options(
+        rp_id=rp_id,
+        rp_name=RP_NAME,
+        user_id=user.id.bytes,
+        user_name=user.username,
+        user_display_name=user.username,
+        attestation=AttestationConveyancePreference.NONE,
+        authenticator_selection=AuthenticatorSelectionCriteria(
+            resident_key=ResidentKeyRequirement.REQUIRED,
+            user_verification=UserVerificationRequirement.PREFERRED,
+        ),
+        exclude_credentials=[
+            PublicKeyCredentialDescriptor(
+                id=base64.urlsafe_b64decode(row.id + "=" * (-len(row.id) % 4))
+            )
+            for row in existing
+        ],
+    )
+    cid = _put(db, "link", options.challenge, user_id=user.id, code=link.id)
+    return {"cid": cid, "options": json.loads(options_to_json(options)), "id": str(user.id), "name": user.username}
+
+
+@router.post("/device-link/verify")
+def device_link_verify(
+    payload: CredentialIn,
+    request: Request,
+    response: Response,
+    db: Annotated[DbSession, Depends(get_db)],
+) -> dict[str, Any]:
+    """Step two: the new passkey is stored, the code burned, and this device signed in by it."""
+
+    row = _take(db, payload.cid)
+    link = _find_link(db, payload.code)
+    if link is None:
+        return _fail(response, 400, "that code is not valid any more", "link-invalid")
+    if row is None or row.kind != "link" or row.code != link.id or row.user_id != link.user_id:
+        return _fail(response, 400, "challenge expired, try again", "challenge-expired")
+    user = db.get(User, link.user_id)
+    if user is None or not user.is_active or user.deleted_at is not None:
+        return _fail(response, 400, "that code is not valid any more", "link-invalid")
+    rp_id, origin = _rp(request)
+    try:
+        verified = verify_registration_response(
+            credential=payload.credential,
+            expected_challenge=_challenge_bytes(row),
+            expected_rp_id=rp_id,
+            expected_origin=origin,
+            require_user_verification=False,
+        )
+    except (InvalidRegistrationResponse, Exception):  # noqa: BLE001
+        return _fail(response, 400, "that passkey could not be verified", "verify-error")
+    credential_id = base64.urlsafe_b64encode(verified.credential_id).decode("ascii").rstrip("=")
+    if db.get(OpenGymCredential, credential_id) is not None:
+        return _fail(response, 409, "that passkey is already registered", "credential-exists")
+    db.add(
+        OpenGymCredential(
+            id=credential_id,
+            user_id=user.id,
+            public_key=base64.urlsafe_b64encode(verified.credential_public_key).decode("ascii"),
+            counter=verified.sign_count or 0,
+            transports=_transports(payload.credential or {}),
+            name=(payload.name or "")[:60] or None,
+            last_used_at=utcnow(),
+        )
+    )
+    db.delete(link)
+    user.last_login_at = utcnow()
+    db.add(user)
+    db.commit()
+    from app.modules.opengym_compat.account import audit
+
+    audit(db, "auth.link.used", actor=user)
+    db.commit()
+    _sign_in(db, user, response)
     return {"ok": True, **_credential_state(db, user)}
