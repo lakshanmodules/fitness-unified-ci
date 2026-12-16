@@ -11,13 +11,14 @@ import { useStore } from '../store/useStore.js'
 import { makeCanvas, toPng, shareImage, saveImage } from '../lib/share-image.js'
 import { MOBILE } from '../lib/mobile.js'
 import {
-  LAYOUTS, STATS, COLOURS, DARKEN, EXTRAS, activityCardModel, layoutActivityCard, drawActivityCard, statLabel, autoStats,
+  LAYOUTS, STATS, COLOURS, DARKEN, EXTRAS, STORIES, activityCardModel, layoutActivityCard, layoutStory, drawActivityCard, statLabel, autoStats,
 } from '../lib/activity-card.js'
 
 const PREF = 'og_activity_card'
 const LAYOUT_LABEL = () => ({ stack: t('Stack'), row: t('Row'), card: t('Card'), map: t('Map') })
 const COLOUR_LABEL = () => ({ white: t('White'), black: t('Black'), sport: t('Sport') })
 const DARKEN_LABEL = () => ({ off: t('Off'), light: t('Light'), medium: t('Medium'), strong: t('Strong') })
+const DESIGN_LABEL = () => ({ card: t('Card'), night: t('Night'), bib: t('Race bib') })
 const EXTRA_LABEL = () => ({
   route: t('Route'), elevation: t('Elevation'), heartRate: t('Heart rate'), splits: t('Splits'),
   zones: t('HR zones'), date: t('Date'), logo: t('Logo'),
@@ -27,13 +28,14 @@ const readPref = () => {
   try {
     const v = JSON.parse(localStorage.getItem(PREF) || '{}')
     return {
+      design: ['card', ...STORIES].includes(v.design) ? v.design : 'card',
       layout: LAYOUTS.includes(v.layout) ? v.layout : 'stack',
       colour: COLOURS.includes(v.colour) ? v.colour : 'sport',
       darken: DARKEN.includes(v.darken) ? v.darken : 'medium',
       stats: Array.isArray(v.stats) ? v.stats.filter(s => STATS.includes(s)) : [],
       extras: Array.isArray(v.extras) ? EXTRAS.filter(e => v.extras.includes(e)) : ['route', 'heartRate', 'splits', 'date', 'logo'],
     }
-  } catch (e) { return { layout: 'stack', colour: 'sport', darken: 'medium', stats: [], extras: ['route', 'heartRate', 'splits', 'date', 'logo'] } }
+  } catch (e) { return { design: 'card', layout: 'stack', colour: 'sport', darken: 'medium', stats: [], extras: ['route', 'heartRate', 'splits', 'date', 'logo'] } }
 }
 const writePref = p => { try { localStorage.setItem(PREF, JSON.stringify(p)) } catch (e) { /* not remembered then */ } }
 
@@ -100,7 +102,11 @@ export default function ShareActivitySheet({ activity, close }) {
   const card = useMemo(() => cardActivity(activity), [activity])
   const unit = S?.unit === 'lb' ? 'mi' : 'km'
   const model = useMemo(() => activityCardModel(card, pref, { unit, speedUnit: unit === 'mi' ? 'mph' : 'km/h' }), [card, pref, unit])
-  const layout = useMemo(() => layoutActivityCard(model), [model])
+  // Two full story designs of their own (#19), beside the plain card: Night and Race bib.
+  const layout = useMemo(
+    () => (pref.design === 'card' ? layoutActivityCard(model) : layoutStory(model, { design: pref.design })),
+    [model, pref.design],
+  )
 
   // Redraw whenever an option changes. The canvas is the preview and the thing that is exported.
   useEffect(() => {
@@ -150,6 +156,9 @@ export default function ShareActivitySheet({ activity, close }) {
     <div className="share-card share-story">
       <canvas ref={canvasRef} style={{ width: '100%', borderRadius: 12 }} aria-label={t('Preview of the card')} role="img" />
     </div>
+
+    <div className="small muted" style={{ margin: '12px 0 6px' }}>{t('Design')}</div>
+    <Segmented value={pref.design} onChange={v => set({ design: v })} options={['card', ...STORIES].map(v => ({ value: v, label: DESIGN_LABEL()[v] }))} />
 
     <div className="small muted" style={{ margin: '12px 0 6px' }}>{t('Layout')}</div>
     <Segmented value={pref.layout} onChange={v => set({ layout: v })} options={LAYOUTS.map(v => ({ value: v, label: LAYOUT_LABEL()[v] }))} />
