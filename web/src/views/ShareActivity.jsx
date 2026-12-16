@@ -4,12 +4,13 @@
 // share sheet as a PNG, the way the workout card already leaves (components/ShareCard.jsx).
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { t } from '../lib/i18n.js'
-import { Button, Segmented } from '../components/ui.jsx'
+import { Button, Segmented, TextField } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
 import { useUI } from '../store/useUI.js'
 import { useStore } from '../store/useStore.js'
 import { makeCanvas, toPng, shareImage, saveImage } from '../lib/share-image.js'
 import { MOBILE } from '../lib/mobile.js'
+import { readLooks, writeLooks, saveLook, removeLook } from '../lib/card-looks.js'
 import {
   LAYOUTS, STATS, COLOURS, DARKEN, EXTRAS, STORIES, activityCardModel, layoutActivityCard, layoutStory, drawActivityCard, statLabel, autoStats,
 } from '../lib/activity-card.js'
@@ -96,6 +97,9 @@ export default function ShareActivitySheet({ activity, close }) {
   const toast = useUI(s => s.toast)
   const [pref, setPref] = useState(readPref)
   const [busy, setBusy] = useState(false)
+  // Saved looks (#19): a setup kept under a name, applied in one tap. Kept on the device.
+  const [looks, setLooks] = useState(() => readLooks(typeof localStorage === 'undefined' ? null : localStorage))
+  const [lookName, setLookName] = useState('')
   const canvasRef = useRef(null)
   const set = patch => setPref(p => { const next = { ...p, ...patch }; writePref(next); return next })
 
@@ -132,6 +136,15 @@ export default function ShareActivitySheet({ activity, close }) {
   }
   const toggleExtra = id => set({ extras: pref.extras.includes(id) ? pref.extras.filter(e => e !== id) : [...pref.extras, id] })
   const shown = pref.stats.length ? pref.stats : autoStats(card.sport)
+  const keepLook = () => {
+    const name = lookName.trim() || t('Look {0}', looks.length + 1)
+    setLooks(writeLooks(localStorage, saveLook(looks, name, pref, Date.now())))
+    setLookName('')
+    toast(t('Kept as {0}', name))
+  }
+  const dropLook = name => setLooks(writeLooks(localStorage, removeLook(looks, name)))
+  // A look is the whole setup, so applying one is the same as having picked every option again.
+  const applyLook = look => { setPref(p => ({ ...p, ...look.options })); writePref({ ...pref, ...look.options }) }
 
   const draw = () => {
     const made = makeCanvas(layout.width, layout.height, 'system-ui, sans-serif')
@@ -184,6 +197,18 @@ export default function ShareActivitySheet({ activity, close }) {
     <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginTop: 12 }} role="group" aria-label={t('More on the card')}>
       {EXTRAS.map(id => <button key={id} type="button" className={'chip nocap' + (pref.extras.includes(id) ? ' on' : '')}
         aria-pressed={pref.extras.includes(id)} onClick={() => toggleExtra(id)}>{EXTRA_LABEL()[id]}</button>)}
+    </div>
+
+    <div className="small muted" style={{ margin: '12px 0 6px' }}>{t('Looks')}</div>
+    {looks.length > 0 && <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginBottom: 8 }} role="group" aria-label={t('Saved looks')}>
+      {looks.map(look => <span key={look.name} className="row" style={{ gap: 4, alignItems: 'center' }}>
+        <button type="button" className="chip nocap" onClick={() => applyLook(look)} aria-label={t('Use the look {0}', look.name)}>{look.name}</button>
+        <button type="button" className="iconbtn" onClick={() => dropLook(look.name)} aria-label={t('Delete the look {0}', look.name)}><Icon name="xmark" /></button>
+      </span>)}
+    </div>}
+    <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+      <TextField value={lookName} onChange={e => setLookName(e.target.value)} placeholder={t('Name this look')} aria-label={t('Name this look')} maxLength={40} />
+      <Button size="sm" onClick={keepLook}>{t('Save the look')}</Button>
     </div>
 
     <div style={{ height: 16 }} />
