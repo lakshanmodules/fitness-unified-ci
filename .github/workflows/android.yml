@@ -105,6 +105,10 @@ jobs:
             node ../scripts/catalogue/stage-media.mjs dist
           fi
           test -f dist/index.html || { echo "web build produced no dist/index.html"; exit 1; }
+          # Every still and animation the bundle asks for has to be in dist, by name, and a build
+          # that asks for .mp4 over a folder of .webp fails here instead of shipping a static app
+          # (openGym's own check, #962; it is what the plus/pro clips needed and did not have).
+          node scripts/check-app-media.mjs dist
 
       - name: Build the Android shell
         working-directory: mobile
