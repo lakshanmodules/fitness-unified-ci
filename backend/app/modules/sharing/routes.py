@@ -727,6 +727,7 @@ def trainer_disconnect(request: Request, db: Db, body: dict[str, Any] | None = N
     return {"ok": True}
 
 
+@router.post("/api/admin/user/trainer")
 @router.post("/api/admin/users/trainer")
 def appoint_trainer(request: Request, db: Db, body: dict[str, Any] | None = None) -> Any:
     """Make or unmake a trainer. openGym's admin does this, so an admin does it here.
@@ -741,7 +742,15 @@ def appoint_trainer(request: Request, db: Db, body: dict[str, Any] | None = None
     if not (user.is_admin or user.is_owner):
         return _fail(403, "only an admin can do that", "forbidden")
     body = body or {}
-    target = db.scalar(select(User).where(User.username == str(body.get("username") or "")))
+    # openGym's admin screen posts the user's id; the command line and the tests post the name.
+    target = None
+    if body.get("id") not in (None, ""):
+        try:
+            target = db.get(User, uuid.UUID(str(body["id"])))
+        except (ValueError, AttributeError):
+            target = None
+    if target is None:
+        target = db.scalar(select(User).where(User.username == str(body.get("username") or "")))
     if target is None:
         return _fail(404, "no such user", "no-user")
     target.is_trainer = body.get("free") is True
