@@ -54,7 +54,12 @@ const noLocation = () => t('Location isn’t allowed for openGym. You can change
 async function mayLocate() {
   let p = await gymPermissions()
   if (p?.location !== 'granted') p = await askForegroundLocation()
-  return p?.location === 'granted'
+  if (p?.location === 'granted') return true
+  // Still not allowed: one popup that says where the switch is, rather than a page that simply
+  // does nothing when the reminder is switched on. Dismissing it changes nothing else.
+  const { askLocationOn } = await import('../lib/location.js')
+  const answer = await askLocationOn()
+  return answer.ok
 }
 
 // Where the phone is, without asking: only when location is already allowed (for "near me" in
