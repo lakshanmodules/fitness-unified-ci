@@ -13,6 +13,8 @@ import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import LineChart from '../components/LineChart.jsx'
 import TrackMap, { trackOf } from '../components/TrackMap.jsx'
+import { unitMarkers, splits as splitsOf, elevationSeries, climb, atDistance } from '../lib/activity-geo.js'
+import { useUI } from '../store/useUI.js'
 import { shareActivitySheet } from './ShareActivity.jsx'
 
 async function apiGet(path) {
@@ -274,6 +276,20 @@ export function ActivityDetail() {
     }
   }, [id])
 
+  // Everything the map screen needs beside the line: distance, height, speed and heart rate at
+  // each sample. One pass, and whatever the file did not carry simply stays absent.
+  const [geo, setGeo] = useState({})
+  useEffect(() => {
+    let gone = false
+    const one = name => apiGet(`/api/v1/activities/${id}/streams/${name}`).then(a => a?.values || null).catch(() => null)
+    Promise.all(['time', 'distance', 'altitude', 'speed', 'heart_rate'].map(one)).then(([time, distance, altitude, speed, heart_rate]) => {
+      if (gone) return
+      setGeo({ time, distance, altitude, speed, heart_rate })
+    })
+    return () => { gone = true }
+  }, [id])
+  const [scrub, setScrub] = useState(null)
+
   // A heart-rate curve, drawn with openGym's own chart: the streams are stored per
   // sample, so the points are just (timestamp, value) pairs.
   useEffect(() => {
@@ -296,6 +312,15 @@ export function ActivityDetail() {
   if (error) return <div className="hdr"><button className="iconbtn" onClick={() => nav('/activities')} aria-label={t('Back')}><Icon name="chevronLeft" /></button><div className="sub">{error}</div></div>
   if (!activity) return null
 
+  const unit = 'km'
+  const routeStreams = { latlng: track, distance: geo.distance, time: geo.time, speed: geo.speed, heart_rate: geo.heart_rate }
+  const markers = unitMarkers(routeStreams)
+  const kmSplits = splitsOf(routeStreams)
+  const profile = elevationSeries({ latlng: track, distance: geo.distance, altitude: geo.altitude })
+  const hills = climb({ altitude: geo.altitude })
+  const scrubbed = scrub == null ? null : atDistance(routeStreams, scrub)
+  const fastest = kmSplits.length > 1 ? Math.min(...kmSplits.map(part => part.pace)) : null
+  const clock = seconds => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`
   const active = (activity.sets || []).filter((item) => item.set_type !== 'rest')
   const volume = active.reduce((total, item) => total + (item.weight_kg || 0) * (item.repetitions || 0), 0)
 
@@ -317,7 +342,73 @@ export function ActivityDetail() {
       {activity.calories ? <Row icon="flame" title={t('Calories')} value={String(activity.calories)} /> : null}
     </div>
 
-    <TrackMap points={track} />
+    {track.length > 1 && <>
+      <div className="row between" style={{ marginBottom: 8 }}>
+        <h2 style={{ margin: 0 }}>{t('Route')}</h2>
+        <Button size="sm" icon="expand" onClick={() => useUI.getState().openSheet(close => (
+          <div>
+            <h3>{t('The route')}</h3>
+            <TrackMap points={track} markers={markers} focus={scrubbed?.point || null} height={Math.round((typeof window !== 'undefined' ? window.innerHeight : 700) * 0.62)} />
+            <div className="small muted">{t('{0} markers, one per kilometre', markers.length)}</div>
+            <div style={{ height: 12 }} />
+            <Button onClick={close}>{t('Close')}</Button>
+          </div>
+        ), { wide: true })}>{t('Expand')}</Button>
+      </div>
+      <TrackMap points={track} markers={markers} focus={scrubbed?.point || null} />
+    </>}
+
+    {profile.length > 1 && <div className="list" style={{ marginBottom: 16 }}>
+      <Row icon="mountain" title={t('Elevation')} value={hills ? `${t('{0} m up, {1} m down', hills.up, hills.down)}` : t('From the file')} />
+      <div style={{ padding: '0 12px 12px' }}>
+        {/* The profile as it is stored: distance along, height up. No smoothing and no axis of
+            dates - the x axis is the route's own metres. */}
+        <svg viewBox="0 0 300 90" width="100%" height="90" role="img" aria-label={t('Elevation profile')} preserveAspectRatio="none">
+          {(() => {
+            const xs = profile.map(([d]) => d)
+            const ys = profile.map(([, y]) => y)
+            const minX = Math.min(...xs)
+            const maxX = Math.max(...xs) || 1
+            const minY = Math.min(...ys)
+            const maxY = Math.max(...ys)
+            const spanY = maxY - minY || 1
+            const px = d => ((d - minX) / (maxX - minX || 1)) * 300
+            const py = y => 86 - ((y - minY) / spanY) * 80
+            const path = profile.map(([d, y], i) => `${i ? 'L' : 'M'}${px(d).toFixed(1)} ${py(y).toFixed(1)}`).join(' ')
+            return <>
+              <path d={`${path} L300 90 L0 90 Z`} fill="var(--acc)" opacity="0.18" />
+              <path d={path} fill="none" stroke="var(--acc)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+            </>
+          })()}
+        </svg>
+        <div className="row between small muted">
+          <span>{Math.round(profile[0][0] / 1000 * 10) / 10} km</span>
+          <span>{t('{0} m to {1} m', Math.round(Math.min(...profile.map(([, y]) => y))), Math.round(Math.max(...profile.map(([, y]) => y))))}</span>
+          <span>{Math.round(profile[profile.length - 1][0] / 1000 * 10) / 10} km</span>
+        </div>
+      </div>
+    </div>}
+
+    {kmSplits.length > 0 && <div className="list" style={{ marginBottom: 16 }}>
+      <div className="hdr" style={{ paddingInline: 0 }}><h2 style={{ margin: 0 }}>{t('Splits')}</h2></div>
+      {kmSplits.map(part => <Row key={part.label + part.metres}
+        icon={fastest != null && part.pace === fastest ? 'bolt' : 'clock'}
+        title={part.label === '+' ? t('Last {0} m', Math.round(part.metres)) : t('{0} km', part.label)}
+        value={`${clock(part.pace)} /km · ${clock(part.seconds)}`} />)}
+    </div>}
+
+    {geo.distance && geo.time && <div className="list" style={{ marginBottom: 16, padding: 12 }}>
+      <div className="small muted">{t('Scrub the route')}</div>
+      <input type="range" min={0} max={Math.round(geo.distance[geo.distance.length - 1] || 0)} step={10}
+        value={scrub ?? 0} aria-label={t('Scrub the route')}
+        onChange={e => setScrub(Number(e.target.value))} style={{ width: '100%' }} />
+      {scrubbed && <div className="small">
+        {t('At {0} km', (scrubbed.at / 1000).toFixed(2))}
+        {scrubbed.speed != null ? ` · ${(scrubbed.speed * 3.6).toFixed(1)} km/h` : ''}
+        {scrubbed.hr != null ? ` · ${scrubbed.hr} bpm` : ''}
+        {scrubbed.speed == null && scrubbed.hr == null ? ` · ${t('no speed or heart rate in this file')}` : ''}
+      </div>}
+    </div>}
 
     <div className="hdr" style={{ paddingInline: 0 }}>
       <h2 style={{ margin: 0 }}>{t('Photos')}</h2>
