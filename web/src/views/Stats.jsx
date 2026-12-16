@@ -587,7 +587,7 @@ export function StatsIndex({ sections }) {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => { window.removeEventListener('scroll', onScroll); if (raf) window.cancelAnimationFrame(raf) }
   }, [orderKey]) // eslint-disable-line react-hooks/exhaustive-deps
-  return <nav className="stats-index" aria-label={t('Stats')}>
+  return <nav className="stats-index" aria-label={t('Progress')}>
     <Segmented className="stats-index-seg" value={sections.some(x => x.value === cur) ? cur : first} onChange={v => go(v)} options={sections} />
   </nav>
 }
@@ -1135,7 +1135,7 @@ export default function Stats() {
   }
 
   return <>
-    <div className="hdr"><SeasonDeco spot="stats-hdr" /><div><h1>{t('Stats')}</h1><div className="sub">{t('Progress & history')}</div></div>
+    <div className="hdr"><SeasonDeco spot="stats-hdr" /><div><h1>{t('Progress')}</h1></div>
       <div className="row" style={{ gap: 8 }}>
         <SearchIconButton />
         <button className="iconbtn" onClick={reportSheet} aria-label={t('Performance report')} title={t('Performance report')}><Icon name="note" /></button>

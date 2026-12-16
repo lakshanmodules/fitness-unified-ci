@@ -80,15 +80,23 @@ Escape collapses it. It is the same control with the same results and the same g
 everywhere: exercises, then routines, then activities. Nothing sits in the header as a
 permanent field, so Home keeps its vertical space, and nothing lives behind a sixth tab.
 
+**Settings is the gear on Today, pushed, and not a tab.** Settled with the owner on
+16 Dec, matching upstream: a gear at the trailing edge of Today's header, beside the
+search magnifier, opens Settings as a full screen with a back to Today, and Today stays
+the lit tab while it is open. The desktop sidebar keeps a Settings row at its foot, which
+is the same screen by another door. The account is a row inside Settings, not a control
+in the header.
+
 **Not in the bar.** Coach, Community, Trainer, Admin, API tokens and Integrations are
-pushed pages from where they belong. Settings and the account are still open: a trailing
-profile control on Today, or a row at the foot of the menu. Nothing is built for it until
-the owner picks.
+pushed pages from where they belong.
 
 ![Today, with the new bar](screenshots/nav-today-phone-402x874.png)
 ![The Start menu](screenshots/start-menu-phone-402x874.png)
 ![The activity list behind Start](screenshots/start-menu-activity-phone-402x874.png)
 ![Search, opened from a page header](screenshots/search-overlay-phone-402x874.png)
+![Today in the light appearance](screenshots/today-light-phone-402x874.png)
+![Settings, pushed from the gear on Today](screenshots/settings-phone-402x874.png)
+![Progress](screenshots/progress-phone-402x874.png)
 ![Today on the desktop](screenshots/nav-today-mac-1512x993.png)
 
 ### Desktop and tablet: a sidebar and one toolbar
@@ -304,8 +312,8 @@ Settled with the owner on 16 Dec, in his words:
 1. **The navigation**: "Today, Train, (middle should be start button ...), progress and
    library + search". Built as in §3.
 2. **Start** stays the middle control and does not move into the Train tab. Built.
-3. **Settings**: still open. A profile control on Today, or a row at the foot of the
-   menu. Nothing is built for it until he answers.
+3. **Settings**: the gear at the trailing edge of Today's header, opened as a pushed full
+   screen with Today still the lit tab, matching upstream. Built.
 4. **The accent**: "switch to modern and beautiful apple accents". Apple's system set,
    not a custom tint. Built.
 5. **Density**: "whichever is best and scalable". Chosen: a 15 px desktop body, §4.

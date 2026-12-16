@@ -98,7 +98,7 @@ export default function Activities() {
 
   return <>
     <div className="hdr">
-      <button className="iconbtn" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>
+      <button className="iconbtn" onClick={() => nav('/stats')} aria-label={t('Progress')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, marginInlineStart: 12 }}>
         <h1>{t('Activities')}</h1>
         <div className="sub">{items ? items.length : 0} {t('imported')}</div>
