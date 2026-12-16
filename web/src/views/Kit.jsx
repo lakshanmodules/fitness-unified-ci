@@ -7,8 +7,9 @@
 // the page closes. Nothing here touches the saved settings, so opening the gallery cannot
 // change how the app looks the next time it starts.
 //
-// The accent and the desktop body size are the two decisions still open that a component
-// can show, so both are offered here as previews rather than chosen.
+// The accent is settled as Apple's system set, so the switch here is a shortcut through the
+// real presets rather than a mock-up: it sets the same data-accent the app's own picker sets.
+// The desktop body size is settled too (15 px, tokens.css), so there is nothing to preview.
 
 import { useEffect, useState } from 'react'
 import { ActionSheet, Alert, Bar, Button, ChartFrame, DateField, Empty, Group, Menu, Picker, RestTimer, Row, SearchField, SectionHead, Segmented, SetRow, Sheet, Skeleton, Slider, Spinner, Stepper, Tag, Toggle, Toolbar, Value, WorkoutCard } from '../apple/components.jsx'
@@ -16,27 +17,15 @@ import { ActionSheet, Alert, Bar, Button, ChartFrame, DateField, Empty, Group, M
 // HashRouter puts the query inside the fragment: #/kit?theme=light&contrast=more
 const params = () => new URLSearchParams(location.hash.split('?')[1] || '')
 
-// The three candidates from docs/v2/PALETTES.md, applied through the app's own accent
-// tokens so the preview is the real component in that colour, not a mock.
-const PALETTES = {
-  blue: { dark: '#0091FF', light: '#0088FF', on: '#FFFFFF' },
-  indigo: { dark: '#6D7CFF', light: '#6155F5', on: '#FFFFFF' },
-  amber: { dark: '#FF9230', light: '#FF8D28', on: '#000000' },
-}
-
-const paletteCss = key => {
-  const p = PALETTES[key]
-  if (!p) return ''
-  return `html[data-accent], :root[data-accent] {
-    --acc: ${p.dark}; --acc-2: color-mix(in srgb, ${p.dark} 82%, #000);
-    --acc-soft: color-mix(in srgb, ${p.dark} 20%, transparent); --acc-ink: ${p.dark}; --on-acc: ${p.on};
-  }
-  html[data-accent][data-theme="light"], :root[data-accent][data-theme="light"] {
-    --acc: ${p.light}; --acc-2: color-mix(in srgb, ${p.light} 82%, #000);
-    --acc-soft: color-mix(in srgb, ${p.light} 20%, transparent);
-    --acc-ink: color-mix(in srgb, ${p.light} 78%, #000); --on-acc: ${p.on};
-  }`
-}
+// A shortcut through the app's own accent presets (lib/format.ts ACCENTS): the switch sets
+// data-accent, which is exactly what Settings does, so the components are shown in a real
+// accent rather than a colour painted over them. Settings offers the whole set.
+const ACCENT_KEYS = [
+  { value: 'sky', label: 'Blue' },
+  { value: 'indigo', label: 'Indigo' },
+  { value: 'teal', label: 'Teal' },
+  { value: 'orange', label: 'Orange' },
+]
 
 export default function Kit() {
   const [q, setQ] = useState('')
@@ -46,8 +35,7 @@ export default function Kit() {
   const [date, setDate] = useState('2026-12-16')
   const [theme, setTheme] = useState(() => params().get('theme') || document.documentElement.dataset.theme || 'dark')
   const [contrast, setContrast] = useState(() => params().get('contrast') === 'more')
-  const [accent, setAccent] = useState(() => params().get('accent') || 'blue')
-  const [body, setBody] = useState(() => params().get('body') || '13')
+  const [accent, setAccent] = useState(() => params().get('accent') || 'sky')
 
   // Applied after the app's own theme effect has run, and only while this page is open.
   useEffect(() => {
@@ -57,16 +45,14 @@ export default function Kit() {
     return () => de.classList.remove('ax-kit-contrast')
   }, [theme, contrast])
 
-  // The two previews that cannot be an attribute: the palette, and the desktop body size
-  // (13 or 15 px), which only means anything at the desktop breakpoint.
+  // The accent goes on the root the way the app puts it there, and comes off when the page
+  // closes, so opening the gallery never leaves the app wearing a different colour.
   useEffect(() => {
-    const el = document.createElement('style')
-    el.id = 'ax-kit-preview'
-    el.textContent = paletteCss(accent) +
-      (body === '15' ? '@media (min-width: 1024px) { :root { --ax-body: 15px; --ax-body-lh: 20px; } }' : '')
-    document.head.appendChild(el)
-    return () => el.remove()
-  }, [accent, body])
+    const de = document.documentElement
+    const had = de.dataset.accent
+    de.dataset.accent = accent
+    return () => { if (had) de.dataset.accent = had }
+  }, [accent])
 
   return (
     <div className="ax-kit">
@@ -81,11 +67,7 @@ export default function Kit() {
         </span>
         <span className="ax-kit__pgroup">
           <span className="ax-kit__plabel">Accent</span>
-          <Segmented label="Accent" value={accent} onChange={setAccent} options={[{ value: 'blue', label: 'Blue' }, { value: 'indigo', label: 'Indigo' }, { value: 'amber', label: 'Amber' }]} />
-        </span>
-        <span className="ax-kit__pgroup">
-          <span className="ax-kit__plabel">Mac body</span>
-          <Segmented label="Desktop body size" value={body} onChange={setBody} options={[{ value: '13', label: '13' }, { value: '15', label: '15' }]} />
+          <Segmented label="Accent" value={accent} onChange={setAccent} options={ACCENT_KEYS} />
         </span>
         <label className="ax-kit__switchline">
           <span>Increase contrast</span>
@@ -273,7 +255,6 @@ export default function Kit() {
           <p className="ax-kit__t" style={{ fontSize: 'var(--ax-caption-2)', letterSpacing: 'var(--ax-caption-2-ls)' }}>Caption 2: the smallest label the set uses</p>
         </div>
       </Group>
-      <p className="ax-kit__note">The Mac body size above is the open decision: 13 px, the current block, or 15 px. Both are the same scale; only the body step changes.</p>
     </div>
   )
 }

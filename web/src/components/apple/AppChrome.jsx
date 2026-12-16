@@ -14,10 +14,11 @@ import { useConnectionTrouble } from '../SyncBanner.jsx'
 // The destinations are the app's own: the four sections the tab bar carries, and
 // Settings, which the phone reaches from the gear on Home.
 const SECTIONS = [
-  { path: '/home', key: 'home', icon: 'house', label: 'Home', tint: 'var(--blue)' },
-  { path: '/plan', key: 'plan', icon: 'calendar', label: 'Plan', tint: 'var(--red)' },
-  { path: '/stats', key: 'stats', icon: 'chart', label: 'Stats', tint: 'var(--green)' },
-  { path: '/library', key: 'library', icon: 'dumbbell', label: 'Exercises', tint: 'var(--orange)' },
+  { path: '/home', key: 'home', icon: 'house', label: 'Today', tint: 'var(--blue)' },
+  { path: '/plan', key: 'plan', icon: 'dumbbell', label: 'Train', tint: 'var(--red)' },
+  { path: '/stats', key: 'stats', icon: 'chart', label: 'Progress', tint: 'var(--green)' },
+  { path: '/library', key: 'library', icon: 'list', label: 'Library', tint: 'var(--orange)' },
+  { path: '/search', key: 'search', icon: 'magnifier', label: 'Search', tint: 'var(--teal)' },
 ]
 
 // Screens opened from a section light that section, exactly as the tab bar does.
@@ -28,7 +29,7 @@ const PARENT = {
 }
 
 const TITLES = {
-  home: 'Home', plan: 'Plan', stats: 'Stats', library: 'Exercises', settings: 'Settings',
+  home: 'Today', plan: 'Train', stats: 'Progress', library: 'Library', search: 'Search', settings: 'Settings',
   history: 'History', workout: 'Workout', activities: 'Activities', gear: 'Gear', goals: 'Goals',
   health: 'Health', checkin: 'Check-in', measurements: 'Measurements', muscles: 'Muscles',
   journal: 'Journal', record: 'Record', community: 'Community', coach: 'Coach', admin: 'Admin',

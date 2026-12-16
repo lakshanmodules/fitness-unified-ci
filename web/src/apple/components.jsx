@@ -43,11 +43,11 @@ export function Group({ title, footer, children, className = '' }) {
 /* --------------------------------------------------------------------- Row -- */
 // One line of a group: optional tinted glyph, a title, an optional subtitle, and at
 // most one trailing accessory. A row with onClick is a button and gets a press state.
-export function Row({ icon, tint, title, subtitle, value, accessory, onClick, children, disabled }) {
+export function Row({ icon, tint, glyphTone, title, subtitle, value, accessory, onClick, children, disabled }) {
   const Tag = onClick ? 'button' : 'div'
   return (
     <Tag className={'ax-row' + (onClick ? ' ax-row--tappable' : '')} onClick={onClick} disabled={onClick ? disabled : undefined} type={onClick ? 'button' : undefined}>
-      {icon ? <span className="ax-row__glyph" style={tint ? { background: tint } : undefined} aria-hidden="true"><Icon name={icon} /></span> : null}
+      {icon ? <span className={'ax-row__glyph' + (glyphTone === 'soft' ? ' ax-row__glyph--soft' : '')} style={tint ? { background: tint } : undefined} aria-hidden="true"><Icon name={icon} /></span> : null}
       <span className="ax-row__text">
         <span className="ax-row__title">{title}</span>
         {subtitle ? <span className="ax-row__subtitle">{subtitle}</span> : null}

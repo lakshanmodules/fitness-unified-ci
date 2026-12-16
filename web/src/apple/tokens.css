@@ -105,21 +105,22 @@
   --ax-shadow-card: 0 1px 0 rgba(255, 255, 255, .8);
 }
 
-/* macOS 27: one step smaller than iOS, the way the Mac always runs the same
-   text styles at 13 pt rather than 17. */
+/* The Mac runs the same text styles one step smaller than the phone, but not as
+   small as 13: this is a data-dense app, and 15 px body with a 12 px footnote is
+   the size that stays readable across a 1512 px window without zooming. */
 @media (min-width: 1024px) {
   :root {
     --ax-large-title: 26px; --ax-large-title-lh: 32px; --ax-large-title-ls: -.02em;
     --ax-title-1: 22px;     --ax-title-1-lh: 26px;     --ax-title-1-ls: -.017em;
     --ax-title-2: 17px;     --ax-title-2-lh: 22px;     --ax-title-2-ls: -.014em;
     --ax-title-3: 15px;     --ax-title-3-lh: 20px;     --ax-title-3-ls: -.012em;
-    --ax-headline: 13px;    --ax-headline-lh: 16px;    --ax-headline-ls: -.005em; --ax-headline-w: 700;
-    --ax-body: 13px;        --ax-body-lh: 16px;        --ax-body-ls: -.003em;
-    --ax-callout: 12px;     --ax-callout-lh: 15px;
-    --ax-subhead: 11px;     --ax-subhead-lh: 14px;
-    --ax-footnote: 10px;    --ax-footnote-lh: 13px;
-    --ax-caption-1: 10px;   --ax-caption-1-lh: 13px;
-    --ax-caption-2: 10px;   --ax-caption-2-lh: 13px;
+    --ax-headline: 15px;    --ax-headline-lh: 20px;    --ax-headline-ls: -.005em; --ax-headline-w: 700;
+    --ax-body: 15px;        --ax-body-lh: 20px;        --ax-body-ls: -.003em;
+    --ax-callout: 14px;     --ax-callout-lh: 19px;
+    --ax-subhead: 13px;     --ax-subhead-lh: 18px;
+    --ax-footnote: 12px;    --ax-footnote-lh: 16px;
+    --ax-caption-1: 12px;   --ax-caption-1-lh: 16px;
+    --ax-caption-2: 11px;   --ax-caption-2-lh: 14px;
     --ax-r-xl: 20px;        /* a Mac window's grouped card is tighter */
     --ax-r-lg: 14px;
     --ax-r-md: 9px;

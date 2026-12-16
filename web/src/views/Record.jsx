@@ -44,7 +44,12 @@ export default function Record() {
   const nav = useNavigate()
   const [support, setSupport] = useState(null) // {gps, backgroundLocation} or null when unsupported
   const [state, setState] = useState(null)
-  const [sport, setSport] = useState('run')
+  // The Start menu hands the sport over in the URL (#/record?sport=ride), so the screen
+  // opens on the one that was picked rather than on Run. Anything else falls back to Run.
+  const [sport, setSport] = useState(() => {
+    const want = new URLSearchParams((typeof location === 'undefined' ? '' : location.hash).split('?')[1] || '').get('sport')
+    return SPORTS.some(s => s.value === want) ? want : 'run'
+  })
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   const [queued, setQueued] = useState(0)

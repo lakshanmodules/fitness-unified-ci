@@ -140,15 +140,6 @@
   --on-acc:#ffffff;
 }
 
-/* The brand's own green, the logo's #a3e635 (1.4.5, the default for a new profile). Far lighter than
-   the system colours, so everything filled with it carries the brand's near-black (#0c0e12, 12.8:1)
-   and a switch's white knob gets its hairline ring. With this accent the status green (a done day,
-   a tick, the green settings tiles) is the same green, so the screen shows one green, not two; a
-   glyph on a green tile turns dark with it (--on-green, below). In the light theme the fill steps to
-   #84cc16, the next shade of the same lime, which still reads on white, and text takes #4a7a0e
-   (4.6:1 on the page, 5.2:1 on a card). */
-:root[data-accent="brand"] { --acc:#a3e635; --acc-2:#84cc16; --on-acc:#0c0e12; --knob-ring:rgba(0,0,0,.28); --green:#a3e635; --on-green:#0c0e12 }
-:root[data-theme="light"][data-accent="brand"] { --acc:#84cc16; --acc-2:#65a30d; --green:#84cc16; --green-ink:#4a7a0e; --win-ink:#4a7a0e }
 /* the other accents: Apple's system colours, so a recolour never looks off-system */
 :root[data-accent="lime"]  { --acc:var(--green);  --acc-2:#248a3d; --on-acc:#000 }
 :root[data-accent="sky"]   { --acc:var(--blue);   --acc-2:#0060df; --on-acc:#fff }
@@ -158,10 +149,12 @@
 :root[data-accent="red"]   { --acc:var(--red);    --acc-2:#d70015; --on-acc:#fff }
 :root[data-accent="teal"]  { --acc:var(--teal);   --acc-2:#0071a4; --on-acc:#000 }
 :root[data-accent="gold"]  { --acc:var(--yellow); --acc-2:#b25000; --on-acc:#000; --knob-ring:rgba(0,0,0,.28) }
+:root[data-accent="indigo"]{ --acc:var(--indigo); --acc-2:#4b49c4; --on-acc:#fff }
+:root[data-accent="mint"]  { --acc:var(--mint);   --acc-2:#00a49d; --on-acc:#000; --knob-ring:rgba(0,0,0,.28) }
+:root[data-accent="brown"] { --acc:var(--brown);  --acc-2:#8a7050; --on-acc:#fff }
 /* --acc-ink in the light theme, per preset: 4.5:1 or better on both --bg (#f2f2f7) and white. A
    colour of the user's own gets its --acc-ink inline from lib/accent.js (inkIn), to the same 4.5:1
    in both themes (redesign 1.4.5, P12). */
-:root[data-theme="light"][data-accent="brand"] { --acc-ink:#4a7a0e }
 :root[data-theme="light"][data-accent="lime"]  { --acc-ink:#1a7f37 }
 :root[data-theme="light"][data-accent="sky"]   { --acc-ink:#0062cc }
 :root[data-theme="light"][data-accent="orange"]{ --acc-ink:#a85200 }
@@ -170,6 +163,9 @@
 :root[data-theme="light"][data-accent="red"]   { --acc-ink:#d70015 }
 :root[data-theme="light"][data-accent="teal"]  { --acc-ink:#0071a4 }
 :root[data-theme="light"][data-accent="gold"]  { --acc-ink:#8f5e00 }
+:root[data-theme="light"][data-accent="indigo"]{ --acc-ink:#5856d6 }
+:root[data-theme="light"][data-accent="mint"]  { --acc-ink:#007772 }
+:root[data-theme="light"][data-accent="brown"] { --acc-ink:#7e6749 }
 /* Label colour on a filled accent button is picked per accent by measured contrast,
    not by taste. Button text is 17px/600, so the AA bar is 3:1 (large text). White on
    the light-theme green is 2.22:1 and on teal 2.57:1 — both fail, and green is the

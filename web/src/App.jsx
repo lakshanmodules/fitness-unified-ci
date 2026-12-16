@@ -122,6 +122,7 @@ const SettingsRoute = lazyView(() => import('./views/Settings.jsx').then(m => ({
 // The V2 component gallery (docs/v2/DESIGN-SYSTEM.md §8). Review surface only: the route
 // exists when the URL asks for it with ?kit, and nothing in the product links to it.
 const Kit = lazyView(() => import('./views/Kit.jsx'))
+const Search = lazyView(() => import('./views/Search.jsx'))
 // HashRouter keeps the query inside the fragment (#/kit?theme=light), so look there.
 const KIT = /(?:^|[#?&/])kit(?:[?&/=]|$)/.test(typeof location === 'undefined' ? '' : location.hash)
 // The app tour's overlay (components/Tour.jsx): fetched when it opens, never before.
@@ -432,6 +433,8 @@ function Shell() {
       <Route path="/goals" element={<Goals />} />
       <Route path="/activities/:id" element={<ActivityDetail />} />
       <Route path="/library" element={<Library />} />
+      {/* Search is a destination of its own in the tab bar, not a mode of Library. */}
+      <Route path="/search" element={<Search />} />
       <Route path="/muscles" element={<Muscles />} />
       {isOn(S, 'community') && <Route path="/community" element={<Community />} />}
       <Route path="/structural-balance" element={<StructuralBalance />} />

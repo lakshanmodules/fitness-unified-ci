@@ -453,6 +453,7 @@
   background: var(--acc); color: var(--on-acc);
 }
 .ax-row__glyph .icn { font-size: 1rem; --icon-stroke: 1.9; }
+.ax-row__glyph--soft { background: color-mix(in srgb, var(--acc) 20%, transparent); color: var(--acc-ink); }
 .ax-row__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .ax-row__title { font-size: var(--ax-body); letter-spacing: var(--ax-body-ls); line-height: var(--ax-body-lh); }
 .ax-row__subtitle { font-size: var(--ax-footnote); color: var(--label-2); line-height: var(--ax-footnote-lh); }
@@ -520,6 +521,10 @@
   font-family: var(--ax-text); font-size: var(--ax-body); letter-spacing: var(--ax-body-ls);
 }
 .ax-search input::placeholder { color: var(--label-3); }
+.ax-search input:focus { outline: none; }
+.ax-search input::-webkit-search-cancel-button,
+.ax-search input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+.ax-search:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc) 55%, transparent); }
 .ax-search__icon { font-size: .9375rem; }
 .ax-search__clear { color: var(--label-3); font-size: 1.0625rem; line-height: 1; padding: 4px; }
 
@@ -753,3 +758,43 @@
 
 /* ------------------------------------------------------------- gallery ----- */
 .ax-kit__domain { display: flex; flex-direction: column; gap: 12px; }
+
+/* ------------------------------------------------------------ a plain page -- */
+/* A V2 screen that is not one of the tab bar's own: its own margin, its own title,
+   and the same column the gallery uses. The tab screens carry the collapsing nav
+   bar instead. */
+.ax-page {
+  max-width: 860px; margin: 0 auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 20px) var(--ax-gutter) 40px;
+}
+.ax-page > h1 {
+  margin: 0 0 12px;
+  font-size: var(--ax-large-title); font-weight: 600;
+  letter-spacing: var(--ax-large-title-ls); line-height: var(--ax-large-title-lh);
+}
+.ax-searchwrap { margin-bottom: 16px; }
+
+/* ----------------------------------------------------------- start menu --- */
+/* The sheet the middle control opens: two kinds of session, then the activity list. */
+.ax-startmenu { padding: 2px 0 6px; }
+.ax-startmenu__title { margin: 0 0 10px; font-size: var(--ax-headline); font-weight: var(--ax-headline-w); letter-spacing: var(--ax-headline-ls); }
+.ax-startmenu__choice {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px;
+  padding: 10px 14px; margin-bottom: 8px; text-align: start;
+  background: var(--surface-2); border-radius: var(--ax-r-lg); color: var(--label);
+}
+.ax-startmenu__choice:active { background: var(--surface-3, #3a3a3c); }
+.ax-startmenu__glyph {
+  width: 38px; height: 38px; flex: none; border-radius: 11px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--acc); color: var(--on-acc);
+}
+.ax-startmenu__glyph--alt { background: color-mix(in srgb, var(--acc) 20%, transparent); color: var(--acc-ink); }
+.ax-startmenu__glyph .icn { font-size: 1.125rem; --icon-stroke: 1.9; }
+.ax-startmenu__text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ax-startmenu__text b { font-size: var(--ax-headline); font-weight: var(--ax-headline-w); letter-spacing: var(--ax-headline-ls); }
+.ax-startmenu__text small { font-size: var(--ax-footnote); color: var(--label-2); }
+.ax-startmenu__chevron { color: var(--label-3); font-size: .9375rem; flex: none; }
+.ax-startmenu__list { background: var(--surface-2); border-radius: var(--ax-r-lg); overflow: hidden; }
+.ax-startmenu__list .ax-row__title { font-size: var(--ax-body); }
+.ax-startmenu__more { display: block; width: 100%; min-height: 44px; margin-top: 8px; color: var(--acc-ink); font-size: var(--ax-body); }

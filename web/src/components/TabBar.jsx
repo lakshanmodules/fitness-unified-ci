@@ -10,6 +10,7 @@ import Icon from './Icon.jsx'
 import Elapsed from './Elapsed.jsx'
 import { useConnectionTrouble } from './SyncBanner.jsx'
 import { retapTab } from '../lib/scroll-top.js'
+import { startMenuSheet } from './StartMenu.jsx'
 
 // Module scope, not TabBar's render body. Declared inside it, `Tab` was a new function on every
 // render, so React saw a different component type each time and threw the button away and built a
@@ -31,22 +32,11 @@ export const START_HOLD_MS = 450
 // so the two can never drift apart.
 export function useStartWorkout({ onStart, onPick }) {
   const nav = useNavigate()
-  const S = useStore(s => s.S)
   return () => {
-    if (!S.active) {
-      // Settings → Workout → Start button (#930): every tap asks which workout.
-      if (S.startPick === 'ask' && onPick) { onPick(); return }
-      // A day trained separately (#908) starts its next session not done yet.
-      if (dayApart(S, todayISO())) {
-        const ids = nextSessionIds(S, todayISO())
-        if (ids) { onStart(ids); return }
-      // A weekday can hold several routines; start the combined session if any of them has
-      // exercises, otherwise fall through to the picker.
-      // Today's plan done already: ask what to train instead of starting the same routine again.
-      } else if (planDoneOn(S, todayISO())) { if (onPick) { onPick(); return } }
-      else if (effectiveRoutines(S, todayISO()).some(r => r.ex.length)) { onStart(effectiveRoutineIds(S, todayISO())); return }
-    }
-    nav('/workout')
+    // A session is already running, so this control is Resume: it goes back to the workout
+    // rather than asking what kind of session to start.
+    if (useStore.getState().S.active) { nav('/workout'); return }
+    startMenuSheet({ onStart, onPick })
   }
 }
 
@@ -64,7 +54,7 @@ export default function TabBar({ onStart, onPick }) {
   if (!user && !isGuest) return null
   const cur = loc.pathname.split('/')[1] || 'home'
   // A screen without a tab of its own lights the tab it is opened from (Muscles from both).
-  const PARENT = { history: 'stats', 'structural-balance': 'stats', tools: 'stats', 'progress-photos': 'stats', measurements: 'stats', settings: 'home', checkin: 'home', muscles: 'library', trainer: 'home' }
+  const PARENT = { history: 'stats', 'structural-balance': 'stats', tools: 'stats', 'progress-photos': 'stats', measurements: 'stats', settings: 'home', checkin: 'home', muscles: 'library', trainer: 'home', exercises: 'library', record: 'home', activities: 'stats', 'activity-detail': 'stats' }
   const parent = cur === 'muscles' && loc.state?.from === '/stats' ? 'stats' : PARENT[cur]
   const on = k => cur === k || parent === k
 
@@ -101,8 +91,8 @@ export default function TabBar({ onStart, onPick }) {
           never in front of it, and it takes no taps. */}
       <div className="ax-scrollfloor" aria-hidden="true" />
       <nav id="tabbar">
-      <Tab active={on('home')} icon="house" label={t('Home')} dot={trouble} onClick={() => switchTab('/home')} tour="tab-home" />
-      <Tab active={on('plan')} icon="calendar" label={t('Plan')} onClick={() => switchTab('/plan')} tour="tab-plan" />
+      <Tab active={on('home')} icon="house" label={t('Today')} dot={trouble} onClick={() => switchTab('/home')} tour="tab-home" />
+      <Tab active={on('plan')} icon="dumbbell" label={t('Train')} onClick={() => switchTab('/plan')} tour="tab-plan" />
       {/* On the workout screen itself there is nothing to resume, so the button reads as the
           tab it is and stays lit (#29); anywhere else it brings you back to the exercise you
           were on — the marker is kept in S.active.cur and never moves on its own (#21). The
@@ -118,8 +108,9 @@ export default function TabBar({ onStart, onPick }) {
         {running ? <span className="tab-time"><Elapsed start={S.active.start} pausedAt={S.active.pausedAt} /></span>
           : <span>{S.active ? (cur === 'workout' ? t('Workout') : S.active.editingWorkoutId ? t('Edit workout') : t('Resume')) : t('Start')}</span>}
       </button>
-      <Tab active={on('stats')} icon="chart" label={t('Stats')} onClick={() => switchTab('/stats')} tour="tab-stats" />
-      <Tab active={on('library')} icon="dumbbell" label={t('Exercises')} onClick={() => switchTab('/library')} tour="tab-library" />
+      <Tab active={on('stats')} icon="chart" label={t('Progress')} onClick={() => switchTab('/stats')} tour="tab-stats" />
+      <Tab active={on('library')} icon="list" label={t('Library')} onClick={() => switchTab('/library')} tour="tab-library" />
+      <Tab active={on('search')} icon="magnifier" label={t('Search')} onClick={() => switchTab('/search')} tour="tab-search" />
       </nav>
     </>
   )
