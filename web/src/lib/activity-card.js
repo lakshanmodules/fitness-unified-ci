@@ -288,7 +288,7 @@ export function layoutActivityCard(model, { width = 1080, height = 1920 } = {}) 
       // card. Below it the route is dropped instead, and the lines under it keep the room.
       : h >= H * 0.09 ? { x: pad, y, w: W - pad * 2, h } : null
     if (box2) {
-      ops.push({ kind: 'polyline', points: fitRoute(model.route, box2), width: Math.round(W * 0.008), colour: model.colour === 'white' ? '#ffffff' : model.colour === 'black' ? '#0c0e12' : model.colour })
+      ops.push(...routeOps(model, box2, { width: Math.round(W * 0.008), colour: model.colour === 'white' ? '#ffffff' : model.colour === 'black' ? '#0c0e12' : model.colour }))
       if (model.layout !== 'map') y += h + gap
     }
   }
@@ -321,6 +321,32 @@ export function layoutActivityCard(model, { width = 1080, height = 1920 } = {}) 
 export function estimateWidth(text, size, weight = '400') {
   const per = weight === '700' ? 0.62 : weight === '600' ? 0.58 : 0.55
   return Math.round(String(text).length * size * per)
+}
+
+/**
+ * The route on the card: over a real map when the caller has one for this exact box, otherwise
+ * the plain line it has always drawn. The map arrives as a canvas already sized to the box and
+ * the route's points already placed on it (lib/card-map.js), so the line and the streets agree -
+ * a map under a line fitted separately would be a decoration, not a route.
+ */
+export function routeOps(model, box, style) {
+  const map = model.map
+  const same = map && map.box && map.box.x === box.x && map.box.y === box.y
+    && map.box.w === box.w && map.box.h === box.h && Array.isArray(map.points) && map.points.length > 1
+  const ops = []
+  if (same) {
+    ops.push({ kind: 'image', canvas: map.canvas, x: box.x, y: box.y, w: box.w, h: box.h, radius: Math.round(Math.min(box.w, box.h) * 0.06) })
+  }
+  // The map's points are in the box's own coordinates; the card draws in card coordinates, so
+  // they move to where the box sits.
+  const points = same ? map.points.map(([x, y]) => [x + box.x, y + box.y]) : fitRoute(model.route, box)
+  ops.push({
+    kind: 'polyline',
+    points,
+    box,
+    ...style,
+  })
+  return ops
 }
 
 /** A route's points scaled into a box, keeping its shape (the smaller of the two ratios). */
@@ -368,6 +394,15 @@ export function drawActivityCard(ctx, layout, { family = 'system-ui, sans-serif'
     } else if (op.kind === 'rect') {
       ctx.fillStyle = op.colour
       ctx.fillRect(op.x, op.y, op.w, op.h)
+    } else if (op.kind === 'image') {
+      // A map behind the route: drawn into its box, rounded like the card's own panels.
+      if (op.canvas) {
+        roundPath(ctx, op.x, op.y, op.w, op.h, op.radius || 0)
+        ctx.save?.()
+        ctx.clip?.()
+        ctx.drawImage?.(op.canvas, op.x, op.y, op.w, op.h)
+        ctx.restore?.()
+      }
     } else if (op.kind === 'polyline') {
       ctx.strokeStyle = op.colour
       ctx.lineWidth = op.width
@@ -452,7 +487,7 @@ export function layoutStory(model, { design = 'night', width = 1080, height = 19
   // block is placed from the one above it, so a long title or a tall number never lands on the next
   // line (the first render did exactly that).
   if (model.route) {
-    ops.push({ kind: 'polyline', points: fitRoute(model.route, { x: pad, y: Math.round(H * 0.12), w: W - pad * 2, h: Math.round(H * 0.4) }), width: Math.round(W * 0.006), colour: pal.accent, alpha: 0.35 })
+    ops.push(...routeOps(model, { x: pad, y: Math.round(H * 0.12), w: W - pad * 2, h: Math.round(H * 0.4) }, { width: Math.round(W * 0.006), colour: pal.accent, alpha: 0.35 }))
   }
   ops.push({ kind: 'text', text: model.sportLabel.toUpperCase(), x: pad, y: Math.round(H * 0.08), size: Math.round(W * 0.03), weight: '600', colour: pal.dim, spacing: Math.round(W * 0.006) })
   ops.push({ kind: 'text', text: model.title, x: pad, y: Math.round(H * 0.6), size: Math.round(W * 0.07), weight: '700', colour: pal.ink })

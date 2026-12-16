@@ -9,6 +9,7 @@ import Icon from '../components/Icon.jsx'
 import { useUI } from '../store/useUI.js'
 import { useStore } from '../store/useStore.js'
 import { makeCanvas, toPng, shareImage, saveImage } from '../lib/share-image.js'
+import { mapBackdrop } from '../lib/card-map.js'
 import { MOBILE } from '../lib/mobile.js'
 import { readLooks, writeLooks, saveLook, removeLook } from '../lib/card-looks.js'
 import {
@@ -30,14 +31,29 @@ const readPref = () => {
     const v = JSON.parse(localStorage.getItem(PREF) || '{}')
     return {
       design: ['card', ...STORIES].includes(v.design) ? v.design : 'card',
+      size: SIZES.includes(v.size) ? v.size : 'story',
       layout: LAYOUTS.includes(v.layout) ? v.layout : 'stack',
       colour: COLOURS.includes(v.colour) ? v.colour : 'sport',
       darken: DARKEN.includes(v.darken) ? v.darken : 'medium',
       stats: Array.isArray(v.stats) ? v.stats.filter(s => STATS.includes(s)) : [],
       extras: Array.isArray(v.extras) ? EXTRAS.filter(e => v.extras.includes(e)) : ['route', 'heartRate', 'splits', 'date', 'logo'],
     }
-  } catch (e) { return { design: 'card', layout: 'stack', colour: 'sport', darken: 'medium', stats: [], extras: ['route', 'heartRate', 'splits', 'date', 'logo'] } }
+  } catch (e) { return { design: 'card', size: 'story', layout: 'stack', colour: 'sport', darken: 'medium', stats: [], extras: ['route', 'heartRate', 'splits', 'date', 'logo'] } }
 }
+/** One activity stream, through the same session the rest of the app uses. */
+async function streamOf(activityId, type) {
+  const { apiFetch } = await import('../lib/mobile-session.js')
+  const res = await apiFetch(`/api/v1/activities/${activityId}/streams/${type}`, { headers: { Accept: 'application/json' } })
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  const body = await res.json()
+  return Array.isArray(body?.values) ? body.values : null
+}
+
+/** The two sizes a card leaves in: a story, and the wide card for a post. */
+const SIZES = ['story', 'wide']
+const SIZE_PX = { story: { width: 1080, height: 1920 }, wide: { width: 1200, height: 630 } }
+const SIZE_LABEL = () => ({ story: t('Story 1080x1920'), wide: t('Wide 1200x630') })
+
 const writePref = p => { try { localStorage.setItem(PREF, JSON.stringify(p)) } catch (e) { /* not remembered then */ } }
 
 /**
@@ -103,14 +119,47 @@ export default function ShareActivitySheet({ activity, close }) {
   const canvasRef = useRef(null)
   const set = patch => setPref(p => { const next = { ...p, ...patch }; writePref(next); return next })
 
-  const card = useMemo(() => cardActivity(activity), [activity])
+  // The route the card draws (#19). The activity detail carries no track - the positions are a
+  // stream - so the card asks for the latlng stream the first time it needs one. Before this the
+  // route block was always empty in the real app: the drawing code was there, the points never
+  // arrived. An activity with no positions simply has no route, and the card says nothing about it.
+  const [track, setTrack] = useState(() => (Array.isArray(activity?.route) ? activity.route
+    : Array.isArray(activity?.track) ? activity.track : null))
+  useEffect(() => {
+    if (track || !activity?.id) return
+    let gone = false
+    streamOf(activity.id, 'latlng').then(values => { if (!gone && values) setTrack(values) }).catch(() => {})
+    return () => { gone = true }
+  }, [activity?.id, track])
+  const card = useMemo(() => cardActivity(track ? { ...activity, track } : activity), [activity, track])
   const unit = S?.unit === 'lb' ? 'mi' : 'km'
   const model = useMemo(() => activityCardModel(card, pref, { unit, speedUnit: unit === 'mi' ? 'mph' : 'km/h' }), [card, pref, unit])
   // Two full story designs of their own (#19), beside the plain card: Night and Race bib.
+  // The map behind the route (#19): tiles are fetched, so the card is laid out once to learn the
+  // box the route gets, then the backdrop is built for exactly that box and the card is laid out
+  // again with it. A map that fails to arrive leaves the plain card, never a grey placeholder.
+  const [map, setMap] = useState(null)
+  const mapKey = useRef('')
+  const size = pref.design === 'card' ? SIZE_PX[pref.size] || SIZE_PX.story : SIZE_PX.story
+  const withMap = useMemo(() => (map ? { ...model, map } : model), [model, map])
   const layout = useMemo(
-    () => (pref.design === 'card' ? layoutActivityCard(model) : layoutStory(model, { design: pref.design })),
-    [model, pref.design],
+    () => (pref.design === 'card'
+      ? layoutActivityCard(withMap, size)
+      : layoutStory(withMap, { design: pref.design, ...size })),
+    [withMap, pref.design, size],
   )
+
+  useEffect(() => {
+    const op = layout.ops.find(o => o.kind === 'polyline' && o.box)
+    const route = card.route
+    if (!op || !route || route.length < 2) { setMap(null); mapKey.current = ''; return }
+    const key = `${op.box.x},${op.box.y},${op.box.w},${op.box.h}:${route.length}:${route[0]}:${route[route.length - 1]}`
+    if (key === mapKey.current) return
+    mapKey.current = key
+    let gone = false
+    mapBackdrop(route, op.box).then(made => { if (!gone) setMap(made ? { ...made } : null) })
+    return () => { gone = true }
+  }, [layout, card.route])
 
   // Redraw whenever an option changes. The canvas is the preview and the thing that is exported.
   useEffect(() => {
@@ -169,6 +218,11 @@ export default function ShareActivitySheet({ activity, close }) {
     <div className="share-card share-story">
       <canvas ref={canvasRef} style={{ width: '100%', borderRadius: 12 }} aria-label={t('Preview of the card')} role="img" />
     </div>
+
+    {pref.design === 'card' && <>
+      <div className="small muted" style={{ margin: '12px 0 6px' }}>{t('Size')}</div>
+      <Segmented value={pref.size} onChange={v => set({ size: v })} options={SIZES.map(v => ({ value: v, label: SIZE_LABEL()[v] }))} />
+    </>}
 
     <div className="small muted" style={{ margin: '12px 0 6px' }}>{t('Design')}</div>
     <Segmented value={pref.design} onChange={v => set({ design: v })} options={['card', ...STORIES].map(v => ({ value: v, label: DESIGN_LABEL()[v] }))} />

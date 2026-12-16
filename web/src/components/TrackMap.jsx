@@ -63,7 +63,10 @@ export default function TrackMap({ points, height = 220, follow = false }) {
       if (!offlineBuild()) {
         L.tileLayer(TILES.url, { maxZoom: TILES.maxZoom, attribution: TILES.attribution, className: 'gym-tiles' }).addTo(map)
       }
-      const line = L.polyline([], { weight: 4, color: '#39d353', opacity: 0.95 }).addTo(map)
+      // smoothFactor 0: every stored point is drawn. Leaflet's default of 1 thins the line
+      // to what fits a pixel, which on a short track dropped half the fixes and made the
+      // drawn line not quite the one in the file.
+      const line = L.polyline([], { weight: 4, color: '#39d353', opacity: 0.95, smoothFactor: 0 }).addTo(map)
       const start = L.circleMarker([0, 0], { radius: 5, color: '#39d353', fillOpacity: 1 })
       const end = L.circleMarker([0, 0], { radius: 5, color: '#ffffff', fillOpacity: 1 })
       drawn.current = { L, map, line, start, end, placed: false }
