@@ -77,12 +77,12 @@ def test_off_by_default_every_route_says_so(client):
     sign_in(client)
     assert client.get("/api/shared").status_code == 404
     assert client.get("/api/shared").json()["code"] == "sharing-off"
-    assert "library" not in client.get("/api/config").json()
+    assert "shared" not in client.get("/api/config").json()
 
 
 def test_on_the_config_block_says_what_this_server_takes(client, library):
     sign_in(client)
-    block = client.get("/api/config").json()["library"]
+    block = client.get("/api/config").json()["shared"]
     assert block["types"] == ["sound", "exercise", "plan", "equipment", "tip", "look", "measures", "avatar"]
     assert block["review"] is False
     assert block["personalMedia"] is False
