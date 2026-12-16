@@ -503,6 +503,10 @@ def admin_users(
         "invite_only": get_settings().invite_only,
         "data_view": True,
         "password_login": True,
+        # The admin screen shows the gyms card on this flag, and the card is what calls
+        # /api/admin/gyms. Without it the card never appeared, so the route had no screen to
+        # answer to (phase 1 of the parity programme).
+        "trainers": get_settings().trainers,
         "now": int(utcnow().timestamp() * 1000),
     }
 

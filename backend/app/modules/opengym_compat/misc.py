@@ -265,6 +265,33 @@ def device_link_off(request: Request, db: Db) -> Any:
     return _fail(410, DEVICE_LINK_OFF, "device-link-off")
 
 
+# ---------------------------------------------------------------- the Coach card
+
+@router.get("/api/admin/coach")
+def admin_coach(request: Request, db: Db) -> Any:
+    """The admin's Coach card. This instance has no Coach service, so the card says Off.
+
+    Found by clicking the screen: the card asked for this and got a 404, so it sat on "Loading
+    Coach status…" for ever. The shape is the one AdminCoach.jsx reads, and `enabled: false` is the
+    truth here: no provider is configured on this server.
+    """
+
+    user = _who(request, db)
+    if user is None:
+        return _fail(401, "not signed in")
+    if not (user.is_admin or user.is_owner):
+        return _fail(403, "only an admin can do that", "forbidden")
+    return {
+        "enabled": False,
+        "providers": [{"id": "openrouter", "label": "OpenRouter"}],
+        "provider": None,
+        "model": None,
+        "models": {},
+        "knownModels": [],
+        "runtime": {"ok": False, "error": "no Coach service on this server"},
+    }
+
+
 # ---------------------------------------------------------------- gyms (admin)
 
 @router.get("/api/admin/gyms")

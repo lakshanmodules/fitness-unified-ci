@@ -193,3 +193,31 @@ def test_the_gym_writes_say_what_is_missing_instead_of_404(client):
         answer = client.post(path, json={"name": "Iron Yard"}, headers=headers)
         assert answer.status_code == 501, path
         assert answer.json()["code"] == "gyms-not-built"
+
+
+# ---------------------------------------------------------------- what the admin screen reads
+
+def test_the_admin_user_list_says_whether_trainers_are_on(client):
+    """The gyms card is shown on this flag, and that card is the only caller of /api/admin/gyms."""
+
+    signed_in(client)
+    with Session(get_engine()) as db:
+        user = db.scalar(select(User).where(User.username == "lakshan"))
+        user.is_admin = True
+        db.commit()
+    # This route is the admin screen's, and like the other openGym routes it reads the cookie.
+    assert client.post("/api/login/password", json={"name": "lakshan", "password": "correct-horse-9"}).status_code == 200
+    body = client.get("/api/admin/users").json()
+    assert body["trainers"] is True
+
+
+def test_the_coach_card_is_told_it_is_off(client):
+    headers = signed_in(client)
+    with Session(get_engine()) as db:
+        user = db.scalar(select(User).where(User.username == "lakshan"))
+        user.is_admin = True
+        db.commit()
+    body = client.get("/api/admin/coach", headers=headers).json()
+    assert body["enabled"] is False
+    assert body["providers"][0]["id"] == "openrouter"
+    assert body["runtime"]["ok"] is False
