@@ -51,31 +51,33 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      # The exercise media lives in its own repository (lakshanmodules/fitness-unified-visuals),
-      # private, one release asset per tier: 6554 clips and the stills, with a manifest that maps
-      # every exercise id to its files. It used to be fetched from openGym's upstream repo and its
-      # released APKs at build time; it is ours now, so a build pulls exactly the media its tier
-      # declares and nothing from someone else's release.
+      # The exercise media: the stills and this tier's clips, as assets on this repository's own
+      # media-v1 release, read with the token the workflow already has (no separate secret: the
+      # visuals repository stays private and is the archive of record, not the build's source).
+      # media/manifest.json in the tree says what should be there, and the check below fails the
+      # build if it is not.
       - name: Fetch the exercise media for this tier
         env:
-          # The visuals repository is private and this workflow's own token cannot read another
-          # repository, so it needs a token that can. Set VISUALS_TOKEN in the repository secrets:
-          # a fine-grained PAT with Contents: read on lakshanmodules/fitness-unified-visuals.
-          TOKEN: ${{ secrets.VISUALS_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TIER: ${{ matrix.tier }}
+          REPO: ${{ github.repository }}
         run: |
-          if [ -z "$TOKEN" ]; then
-            echo "::error::VISUALS_TOKEN is not set. The exercise media is private; add a token with read access to lakshanmodules/fitness-unified-visuals (see docs/mobile/media-tiers.md)."
-            exit 1
-          fi
-          base=https://github.com/lakshanmodules/fitness-unified-visuals/releases/download/media-v1
+          set -euo pipefail
           mkdir -p /tmp/media
-          for asset in media-stills-v1.tar media-$TIER-v1.tar; do
-            curl -fsSL -H "Authorization: token $TOKEN" -H "Accept: application/octet-stream" -o /tmp/media/$asset "$base/$asset"
+          for name in media-stills-v1.tar "media-${TIER}-v1.tar"; do
+            url=$(curl -fsS -H "Authorization: token $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$REPO/releases/tags/media-v1" \
+              | python3 -c "import json,sys;print(next((a['url'] for a in json.load(sys.stdin)['assets'] if a['name']=='$name'),''))")
+            if [ -z "$url" ]; then
+              echo "::error::$name is not on the media-v1 release of $REPO. The apk job builds from that release; see media/README.md."
+              exit 1
+            fi
+            curl -fsSL -H "Authorization: token $GH_TOKEN" -H "Accept: application/octet-stream" -o "/tmp/media/$name" "$url"
+            echo "got $name: $(wc -c < "/tmp/media/$name") bytes"
           done
           tar -xf /tmp/media/media-stills-v1.tar -C /tmp/media
-          tar -xf /tmp/media/media-$TIER-v1.tar -C /tmp/media
-          echo "stills: $(ls /tmp/media/still | wc -l), clips: $(ls /tmp/media/clip/$TIER | wc -l)"
+          tar -xf "/tmp/media/media-${TIER}-v1.tar" -C /tmp/media
+          echo "stills: $(ls /tmp/media/still | wc -l), ${TIER} clips: $(ls /tmp/media/clip/${TIER} | wc -l)"
 
       # The phone flavour, not the web one. VITE_MOBILE=1 drops the service worker and the passkey
       # login and switches to on-device storage; a plain `npm run build` would ship the web shell
@@ -104,6 +106,8 @@ jobs:
           mkdir -p dist/exercise-media/still dist/exercise-media/clip
           cp /tmp/media/still/*.webp dist/exercise-media/still/
           cp /tmp/media/clip/"$CLIP_EXT_DIR"/* dist/exercise-media/clip/
+          # The manifest against the folder: a short or stale tarball fails here, with the count.
+          node ../scripts/check-media-manifest.mjs --manifest ../media/manifest.json --dir dist --tier "$CLIP_EXT_DIR"
           test -f dist/index.html || { echo "web build produced no dist/index.html"; exit 1; }
           # Every still and animation the bundle asks for has to be in dist, by name, and a build
           # that asks for .mp4 over a folder of .webp fails here instead of shipping a static app

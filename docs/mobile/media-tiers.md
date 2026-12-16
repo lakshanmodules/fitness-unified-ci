@@ -77,7 +77,8 @@ Not in this repository and no longer fetched from openGym's upstream at build ti
   The manifest maps every exercise id to its still, its clip per tier, the pixel size, the byte
   size and sha256 of each file, and whether that file really moves (the `ANIM` chunk of a WebP, the
   sample count of an mp4).
-- The clips are release assets on its `media-v1` release, one tarball per tier plus the stills and
+- The clips are release assets on its `media-v1` release (the archive of record; the build reads this
+  repository's own copy), one tarball per tier plus the stills and
   `SHA256SUMS`: 6,554 clips each, 180 px h264 for lite, 240 px animated WebP for plus, 360 px
   animated WebP for pro. 1.2 GB in total, which is why they are not in the git history.
 - `scripts/extract-media.mjs` in that repository rebuilds all of it from the app's own tier APKs,
@@ -85,11 +86,14 @@ Not in this repository and no longer fetched from openGym's upstream at build ti
   `scripts/verify-media.mjs` checks the tree against the manifest: every id, every path, every
   byte count, every hash, and every animated flag read from the file itself.
 
-The apk job fetches `media-stills-v1.tar` and `media-<tier>-v1.tar` from that release and unpacks
-them into `dist/exercise-media/`, then runs openGym's `check-app-media.mjs`, which fails the build
-if the bundle asks for an extension the folder does not hold.
+The apk job reads the media from **this repository's own `media-v1` release**, with the token the
+workflow already has: `media-stills-v1.tar` and `media-<tier>-v1.tar`, unpacked into
+`dist/exercise-media/`. No separate secret is needed, and the visuals repository stays private as
+the archive of record rather than the build's source.
 
-**One secret is needed:** the visuals repository is private and a workflow's own token cannot read
-another repository, so `VISUALS_TOKEN` must be set in this repository's secrets: a fine-grained
-personal access token with `Contents: read` on `lakshanmodules/fitness-unified-visuals`. Without it
-the job stops with a message saying so, rather than building an app with no media.
+`media/manifest.json` in this repository is the map the build checks itself against: every exercise
+id, its still, its clip per tier, pixel size, byte size and sha256, and whether the file moves.
+`scripts/check-media-manifest.mjs` fails the job if the unpacked media does not match it, naming the
+count and the first few missing files; openGym's `check-app-media.mjs` then fails it if the bundle
+asks for an extension the folder does not hold. A short or stale tarball therefore stops the build
+instead of shipping an app whose exercises are blank.
