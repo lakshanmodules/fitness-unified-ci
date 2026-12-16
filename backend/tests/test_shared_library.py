@@ -254,7 +254,9 @@ def test_only_an_admin_moderates_and_every_action_says_why(client, library):
     assert hidden.json()["status"] == "hidden"
     assert hidden.json()["item"]["mod"]["reason"] == "off topic"
     listed = client.get("/api/admin/shared?status=hidden").json()
-    assert listed["total"] == 1
+    assert len(listed["items"]) == 1
+    assert listed["counts"]["all"] == 1 and listed["counts"]["pending"] == 0
+    assert listed["review"] is False
     assert client.post(f"/api/admin/shared/{made['id']}",
                        json={"action": "approve", "reason": "fine actually"}).json()["status"] == "live"
 
@@ -276,6 +278,32 @@ def test_a_removed_item_takes_its_bytes_out_of_circulation(client, library):
     })
     assert again.status_code == 422
     assert again.json()["code"] == "media-blocked"
+
+
+def test_a_removal_takes_the_copies_the_import_made(client, library):
+    sign_in(client)
+    upload(client)
+    made = client.post("/api/shared", json={
+        "type": "exercise", "consent": consent(),
+        "payload": {"ex": {"n": "Band pull-apart"}, "media": REF},
+    }).json()
+    client.post("/api/logout")
+    sign_in(client, "sam")
+    assert client.post(f"/api/shared/{made['id']}/import").status_code == 200
+    assert client.get(f"/api/media/{DIGEST}").status_code == 200
+    client.post("/api/logout")
+
+    sign_in(client)
+    make_admin()
+    removed = client.post(f"/api/admin/shared/{made['id']}",
+                          json={"action": "remove", "reason": "licensed clip"}).json()
+    assert removed["copiesRemoved"] == 1
+    assert removed["item"]["importers"] == 1
+
+    client.post("/api/logout")
+    sign_in(client, "sam")
+    # The file the import copied is gone from sam's folder; nothing else of sam's was touched.
+    assert client.get(f"/api/media/{DIGEST}").status_code == 404
 
 
 def test_a_paused_person_cannot_share_and_their_items_step_out_of_sight(client, library):

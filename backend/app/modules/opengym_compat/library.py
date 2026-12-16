@@ -1102,34 +1102,47 @@ def _mod_view(db: DbSession, item: SharedItem, viewer: User) -> dict[str, Any]:
     out["reports"] = list(item.reports or [])
     out["mod"] = item.mod
     out["imports"] = item.imports or 0
+    # The admin screen shows how many people took a copy, and warns with that number before a
+    # removal, so it needs the count rather than the list.
+    out["importers"] = len(item.importers or [])
     return out
 
 
 @router.get("/api/admin/shared")
-def admin_list_shared(request: Request, db: Db, status: str = Query(""), q: str = Query(""),
-                      cursor: str = Query("0")):
-    """Everything shared, whatever its state, for the admin screen."""
+def admin_list_shared(request: Request, db: Db, status: str = Query(""), reported: str = Query(""),
+                      type: str = Query(""),  # noqa: A002 - openGym's own parameter name
+                      owner: str = Query(""), q: str = Query("")):
+    """Everything shared, whatever its state, for the admin screen and its three tabs.
+
+    The shape is openGym's own (``moderation.js``): the rows, the counts each tab shows, and
+    whether this server reviews before listing. Most-reported first, as its screen expects.
+    """
 
     user, refused = _admin_guard(request, db)
     if refused:
         return refused
     words = [w for w in clean_text(q, 80).lower().split(" ") if w]
-    try:
-        start = max(0, int(cursor or 0))
-    except ValueError:
-        start = 0
-    rows = []
-    for item in db.scalars(select(SharedItem)):
-        if status and item.status != status:
-            continue
-        if words and not all(w in search_text_of(item) for w in words):
-            continue
-        rows.append(item)
-    rows.sort(key=lambda i: -_ms(i.updated_at or i.created_at))
-    page = rows[start:start + PAGE]
-    return {"items": [_mod_view(db, item, user) for item in page],
-            "next": str(start + PAGE) if start + PAGE < len(rows) else None,
-            "total": len(rows)}
+    every = list(db.scalars(select(SharedItem)))
+    mine = [item for item in every if user.is_admin or item.owner_id == user.id]
+    rows = [
+        item for item in mine
+        if (not status or item.status == status)
+        and (reported != "1" or bool(item.reports or []))
+        and (not type or item.type == type)
+        and (not owner or str(item.owner_id) == owner)
+        and (not words or all(w in search_text_of(item) for w in words))
+    ]
+    rows.sort(key=lambda i: (-len(i.reports or []), -_ms(i.updated_at or i.created_at)))
+    return {
+        "items": [_mod_view(db, item, user) for item in rows[:200]],
+        "counts": {
+            "reported": len([i for i in mine if i.status != "removed" and any(
+                not i.mod or (r or {}).get("at", 0) > i.mod.get("at", 0) for r in i.reports or [])]),
+            "pending": len([i for i in mine if i.status == "pending"]),
+            "all": len(mine),
+        },
+        "review": bool(_settings().share_review),
+    }
 
 
 @router.post("/api/admin/shared/{item_id}")
@@ -1149,7 +1162,31 @@ async def admin_act_on_shared(item_id: str, request: Request, db: Db):
     item = db.get(SharedItem, item_id)
     if item is None:
         return _fail(404, "no such item", "not-found")
+    if item.status == "removed":
+        return _fail(409, "that one is gone already", "removed")
+    if item.status == "withdrawn" and action != "remove":
+        return _fail(409, "the owner stopped sharing it", "withdrawn")
     now = int(utcnow().timestamp() * 1000)
+    copies_removed = 0
+    if action == "remove":
+        # The files this item's own import put in other people's folders, and only those: a file
+        # they had already, or one another of their items still names, stays.
+        for importer, hashes in (item.copies or {}).items():
+            try:
+                importer_id = uuid.UUID(str(importer))
+            except (TypeError, ValueError):
+                continue
+            held: set[str] = set()
+            for other in db.scalars(select(SharedItem).where(SharedItem.owner_id == importer_id)):
+                if other.id != item.id and other.status not in ("removed", "withdrawn"):
+                    held.update(other.media or [])
+            for digest in hashes or []:
+                if digest in held:
+                    continue
+                path = find_file(importer_id, digest)
+                if path is not None:
+                    path.unlink(missing_ok=True)
+                    copies_removed += 1
     if action == "approve":
         item.status = "live"
     elif action == "hide":
@@ -1165,7 +1202,8 @@ async def admin_act_on_shared(item_id: str, request: Request, db: Db):
     item.mod = {"by": str(user.id), "at": now, "action": action, "reason": reason}
     item.updated_at = utcnow()
     db.commit()
-    return {"ok": True, "status": item.status, "item": _mod_view(db, item, user)}
+    return {"status": item.status, **({"copiesRemoved": copies_removed} if action == "remove" else {}),
+            "item": _mod_view(db, item, user)}
 
 
 @router.post("/api/admin/users/{user_id}/sharing")
