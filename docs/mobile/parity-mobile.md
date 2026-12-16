@@ -123,6 +123,6 @@ He named Wear OS, Garmin, Fitbit and Xiaomi. The routes and their real costs are
 | # | Item | Source | Status | Evidence / gap |
 |---|---|---|---|---|
 | G1 | AGPL source offer reachable from inside the app | both licences | not started | Needs a Settings entry and a public source URL |
-| G2 | Exercise media: 180 px with the notice | openGym `NOTICE.md` | done | Staged by `scripts/catalogue/stage-media.mjs`; NOTICE.md travels in the build; README records the licence limit |
+| G2 | Exercise media: 180 px with the notice | openGym `NOTICE.md` | done | Owned now: `lakshanmodules/fitness-unified-visuals` holds the stills, the per-tier clips and the manifest, and the apk job copies the tier's media from there (`docs/mobile/media-tiers.md`). NOTICE.md travels in the build; README records the licence limit |
 | G3 | Sideload vs Play Store | - | done | Sideload only; no fee, no Play build |
 | G4 | Debug APK builds and installs on his phone | - | partial | Builds in CI and locally (237 MB with animations, ~70 MB stills only); not yet installed on his device |
