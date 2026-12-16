@@ -51,33 +51,39 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      # The exercise media: the stills and this tier's clips, as assets on this repository's own
-      # media-v1 release, read with the token the workflow already has (no separate secret: the
-      # visuals repository stays private and is the archive of record, not the build's source).
-      # media/manifest.json in the tree says what should be there, and the check below fails the
-      # build if it is not.
+      # The exercise media. This is the public CI mirror: the licensed tier media cannot live here
+      # as a public release asset (media/manifest.json's credit says it reaches people only inside the
+      # app we publish, never as a URL of ours), so the build fetches it from the public upstream
+      # sources exactly as the pre-parity workflow did and lays it out where the checks below expect
+      # it: stills and the lite mp4 set from openGym's own repository at a pinned commit, the plus and
+      # pro WebP sets out of their released APK. The private repository keeps the media-v1 path.
       - name: Fetch the exercise media for this tier
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          UPSTREAM: https://github.com/DuarteSantos8/openGym.git
+          UPSTREAM_SHA: 1160bc003c7f568482331a089dcba18e6a472036
           TIER: ${{ matrix.tier }}
-          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          mkdir -p /tmp/media
-          for name in media-stills-v1.tar "media-${TIER}-v1.tar"; do
-            url=$(curl -fsS -H "Authorization: token $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-              "https://api.github.com/repos/$REPO/releases/tags/media-v1" \
-              | python3 -c "import json,sys;print(next((a['url'] for a in json.load(sys.stdin)['assets'] if a['name']=='$name'),''))")
-            if [ -z "$url" ]; then
-              echo "::error::$name is not on the media-v1 release of $REPO. The apk job builds from that release; see media/README.md."
-              exit 1
-            fi
-            curl -fsSL -H "Authorization: token $GH_TOKEN" -H "Accept: application/octet-stream" -o "/tmp/media/$name" "$url"
-            echo "got $name: $(wc -c < "/tmp/media/$name") bytes"
-          done
-          tar -xf /tmp/media/media-stills-v1.tar -C /tmp/media
-          tar -xf "/tmp/media/media-${TIER}-v1.tar" -C /tmp/media
-          echo "stills: $(ls /tmp/media/still | wc -l), ${TIER} clips: $(ls /tmp/media/clip/${TIER} | wc -l)"
+          mkdir -p /tmp/media/still "/tmp/media/clip/$TIER"
+          git init -q /tmp/og
+          cd /tmp/og
+          git remote add origin "$UPSTREAM"
+          git fetch -q --depth 1 origin "$UPSTREAM_SHA"
+          git checkout -q FETCH_HEAD
+          cp catalogue/media/still/*.webp /tmp/media/still/
+          if [ "$TIER" = "lite" ]; then
+            cp catalogue/media/clip/*.mp4 "/tmp/media/clip/$TIER/"
+          else
+            case "$TIER" in
+              plus) ASSET="https://github.com/DuarteSantos8/openGym/releases/download/v1.4.7/openGym-Plus-1.4.7.apk" ;;
+              pro)  ASSET="https://github.com/DuarteSantos8/openGym/releases/download/v1.4.7/openGym-HD-1.4.7.apk" ;;
+              *) echo "::error::unknown tier $TIER"; exit 1 ;;
+            esac
+            curl -sL -o /tmp/tier.apk "$ASSET"
+            unzip -q -o /tmp/tier.apk 'assets/public/exercise-media/clip/*' -d /tmp/tier
+            mv /tmp/tier/assets/public/exercise-media/clip/* "/tmp/media/clip/$TIER/"
+          fi
+          echo "stills: $(ls /tmp/media/still | wc -l), $TIER clips: $(ls /tmp/media/clip/$TIER | wc -l)"
 
       # The phone flavour, not the web one. VITE_MOBILE=1 drops the service worker and the passkey
       # login and switches to on-device storage; a plain `npm run build` would ship the web shell
