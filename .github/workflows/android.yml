@@ -92,7 +92,12 @@ jobs:
           fi
           cd web
           npm ci || npm install
-          VITE_MOBILE=1 npx vite build
+          # VITE_CLIP_EXT decides which extension the SPA asks for (exercises.ts, lib/anim-quality.js).
+          # It has to be here and not only on the staging step: the staging step copies the files,
+          # the build decides the URL, and passing it to one and not the other shipped plus and pro
+          # with .webp clips and a bundle asking for .mp4, so every clip 404'd and the exercise
+          # visuals fell back to the still image.
+          VITE_MOBILE=1 VITE_CLIP_EXT="$CLIP_EXT" npx vite build
           if [ -f scripts/check-season-clock.mjs ]; then node scripts/check-season-clock.mjs dist; fi
           if [ -d /tmp/clips ] && [ "$CLIP_EXT" = webp ]; then
             APP_MEDIA_DIR=/tmp/clips VITE_CLIP_EXT=webp node ../scripts/catalogue/stage-media.mjs dist
