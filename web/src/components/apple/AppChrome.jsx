@@ -18,7 +18,6 @@ const SECTIONS = [
   { path: '/plan', key: 'plan', icon: 'dumbbell', label: 'Train', tint: 'var(--red)' },
   { path: '/stats', key: 'stats', icon: 'chart', label: 'Progress', tint: 'var(--green)' },
   { path: '/library', key: 'library', icon: 'list', label: 'Library', tint: 'var(--orange)' },
-  { path: '/search', key: 'search', icon: 'magnifier', label: 'Search', tint: 'var(--teal)' },
 ]
 
 // Screens opened from a section light that section, exactly as the tab bar does.
@@ -29,7 +28,7 @@ const PARENT = {
 }
 
 const TITLES = {
-  home: 'Today', plan: 'Train', stats: 'Progress', library: 'Library', search: 'Search', settings: 'Settings',
+  home: 'Today', plan: 'Train', stats: 'Progress', library: 'Library', settings: 'Settings',
   history: 'History', workout: 'Workout', activities: 'Activities', gear: 'Gear', goals: 'Goals',
   health: 'Health', checkin: 'Check-in', measurements: 'Measurements', muscles: 'Muscles',
   journal: 'Journal', record: 'Record', community: 'Community', coach: 'Coach', admin: 'Admin',

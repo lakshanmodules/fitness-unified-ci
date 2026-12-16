@@ -54,7 +54,7 @@ export default function TabBar({ onStart, onPick }) {
   if (!user && !isGuest) return null
   const cur = loc.pathname.split('/')[1] || 'home'
   // A screen without a tab of its own lights the tab it is opened from (Muscles from both).
-  const PARENT = { history: 'stats', 'structural-balance': 'stats', tools: 'stats', 'progress-photos': 'stats', measurements: 'stats', settings: 'home', checkin: 'home', muscles: 'library', trainer: 'home', exercises: 'library', record: 'home', activities: 'stats', 'activity-detail': 'stats' }
+  const PARENT = { history: 'stats', 'structural-balance': 'stats', tools: 'stats', 'progress-photos': 'stats', measurements: 'stats', settings: 'home', checkin: 'home', muscles: 'library', trainer: 'home', exercises: 'library', record: 'home', activities: 'stats' }
   const parent = cur === 'muscles' && loc.state?.from === '/stats' ? 'stats' : PARENT[cur]
   const on = k => cur === k || parent === k
 
@@ -110,7 +110,6 @@ export default function TabBar({ onStart, onPick }) {
       </button>
       <Tab active={on('stats')} icon="chart" label={t('Progress')} onClick={() => switchTab('/stats')} tour="tab-stats" />
       <Tab active={on('library')} icon="list" label={t('Library')} onClick={() => switchTab('/library')} tour="tab-library" />
-      <Tab active={on('search')} icon="magnifier" label={t('Search')} onClick={() => switchTab('/search')} tour="tab-search" />
       </nav>
     </>
   )

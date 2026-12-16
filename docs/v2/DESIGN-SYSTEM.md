@@ -53,10 +53,10 @@ HIG does not specify and we had to decide.
 
 ## 3. Navigation
 
-### Phone: Today, Train, Start, Progress, Library, and Search
+### Phone: Today, Train, Start, Progress, Library
 
-Settled with the owner on 16 Dec: four destinations either side of the middle Start
-control, with Search at the trailing end.
+Settled with the owner on 16 Dec: two destinations either side of the middle Start
+control. Search is not a destination.
 
 | Where | What it is | Absorbs from V1 |
 | --- | --- | --- |
@@ -65,7 +65,6 @@ control, with Search at the trailing end.
 | **Start** (middle) | The one action: a workout, or an activity | The V1 centre button |
 | **Progress** | What the training produced: activities, stats, body, goals, gear, health, journal | Stats, Activities, ActivityDetail, Measurements, ProgressPhotos, Goals, Gear, Health, Journal |
 | **Library** | The exercise catalogue and the body map | Library, Muscles |
-| **Search** | One field over exercises, routines and activities | (new) |
 
 **Start is the middle control, and it asks.** Tapping it offers a **Workout** (sets and
 reps, from the plan) or an **Activity** (walk, run, ride, swim, hike, or anything else,
@@ -75,6 +74,12 @@ it rather than opening the menu. This is the one place the system's own advice i
 aside on the owner's word: a tab bar is for navigation and Start is an action, so it is
 drawn as a distinct circular control rather than as a sixth tab.
 
+**Search is one control in every header, Home included.** A magnifier sits in the
+header of each screen; tapping it expands a full-width field over the page, and Cancel or
+Escape collapses it. It is the same control with the same results and the same grouping
+everywhere: exercises, then routines, then activities. Nothing sits in the header as a
+permanent field, so Home keeps its vertical space, and nothing lives behind a sixth tab.
+
 **Not in the bar.** Coach, Community, Trainer, Admin, API tokens and Integrations are
 pushed pages from where they belong. Settings and the account are still open: a trailing
 profile control on Today, or a row at the foot of the menu. Nothing is built for it until
@@ -83,15 +88,15 @@ the owner picks.
 ![Today, with the new bar](screenshots/nav-today-phone-402x874.png)
 ![The Start menu](screenshots/start-menu-phone-402x874.png)
 ![The activity list behind Start](screenshots/start-menu-activity-phone-402x874.png)
-![Search](screenshots/search-phone-402x874.png)
+![Search, opened from a page header](screenshots/search-overlay-phone-402x874.png)
 ![Today on the desktop](screenshots/nav-today-mac-1512x993.png)
 
 ### Desktop and tablet: a sidebar and one toolbar
 
 At 1024 px and wider the tab bar becomes a **sidebar** on the leading edge, with one
 glyph per destination and Settings at its foot, and the window gets **one uniform
-toolbar** carrying the section title, the primary action and the search field. The
-sidebar can be hidden, and content extends beneath it.
+toolbar** carrying the section title and the primary actions, including the same search
+magnifier as on the phone. The sidebar can be hidden, and content extends beneath it.
 
 ### Depth
 
@@ -341,8 +346,10 @@ the gallery is the place a new control is checked in dark, light and increased c
 before a screen uses it.
 
 **Navigation, accent and density, settled.** The tab bar is Today, Train, the middle
-Start, Progress, Library and Search; Start opens a menu that asks whether this is a
-workout or an activity, and resumes a running session instead. The accent is Apple's
+Start, Progress and Library; Start opens a menu that asks whether this is a workout or an
+activity, and resumes a running session instead. Search left the bar on the owner's
+second instruction the same day: it is one magnifier in every header, expanding into a
+full-width field, rather than a tab or a permanent field on Home. The accent is Apple's
 system set with blue as the default, the custom lime retired. The desktop body step is
 15 px. All three were the owner's calls, quoted in §11.
 

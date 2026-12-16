@@ -118,11 +118,11 @@ export function Bar({ value, label }) {
 }
 
 /* ------------------------------------------------------------- SearchField -- */
-export function SearchField({ value, onChange, placeholder = 'Search', label }) {
+export function SearchField({ value, onChange, placeholder = 'Search', label, autoFocus }) {
   return (
     <label className="ax-search">
       <Icon name="magnifier" className="ax-search__icon" />
-      <input type="search" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} aria-label={label || placeholder} />
+      <input type="search" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} aria-label={label || placeholder} autoFocus={!!autoFocus} />
       {value ? <button type="button" className="ax-search__clear" onClick={() => onChange('')} aria-label="Clear">×</button> : null}
     </label>
   )
