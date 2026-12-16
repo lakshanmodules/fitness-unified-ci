@@ -8,7 +8,8 @@
 //   through https://opengym.ch/openrouter/ to opengym://openrouter, which the session catches; the
 //   key goes into secure storage like a pasted one. Headless mode (a code to paste) is the
 //   fallback when the way back does not work.
-import { makePkce, authUrl, readCallback, pastedCode, exchangeCode, PHONE_CALLBACK, APP_RETURN } from '../../../api/coach/core/openrouter-oauth.js'
+import { makePkce, authUrl, readCallback, pastedCode, exchangeCode, PHONE_CALLBACK } from '../../../api/coach/core/openrouter-oauth.js'
+import { appScheme, schemeLink } from './app-scheme.js'
 
 const PENDING = 'og_openrouter_pending'
 const MAX_AGE_MS = 10 * 60000
@@ -61,7 +62,7 @@ export async function phoneSession({ fetch: fetchImpl } = {}) {
   return {
     url: authUrl({ callbackUrl: PHONE_CALLBACK, challenge: p.challenge, state: p.state }),
     headlessUrl: authUrl({ challenge: p.challenge }),
-    /** The opengym://openrouter address the browser came back on. */
+    /** The `<scheme>://openrouter` address the browser came back on. */
     finish: async back => {
       const cb = readCallback(back, p.state)
       if (cb.error) throw Object.assign(new Error(cb.error), { code: cb.error === 'denied' || cb.error === 'nocode' ? 'cancelled' : cb.error })
@@ -80,6 +81,8 @@ export async function phoneSession({ fetch: fetchImpl } = {}) {
  *  'cancelled' when the person backed out or the way back never came. */
 export async function phoneSignIn({ open, fetch: fetchImpl, session } = {}) {
   const sess = session || await phoneSession({ fetch: fetchImpl })
-  const opener = open || (async url => (await import('./oidc-app.js')).openForReturn(url, undefined, APP_RETURN))
+  // The way back is this app's own scheme (lib/app-scheme.js): one per tier since Android v2.14.
+  const back = schemeLink(await appScheme(), 'openrouter')
+  const opener = open || (async url => (await import('./oidc-app.js')).openForReturn(url, undefined, back))
   return sess.finish(await opener(sess.url))
 }

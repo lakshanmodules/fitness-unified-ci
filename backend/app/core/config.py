@@ -65,6 +65,26 @@ class Settings(BaseSettings):
     oidc_label: str = "SSO"
     oidc_only: bool = False
 
+    # The community library (openGym's /api/shared, docs/dev/SHARED-LIBRARY-API.md). Off by
+    # default, as openGym ships it: with FU_LIBRARY off every /api/shared route answers 404
+    # ``sharing-off`` and /api/config says nothing about it, so the app shows no trace.
+    library: bool = False
+    # Every new share waits for an admin before it is listed.
+    share_review: bool = False
+    # Photos and videos of people: the one switch that decides whether they may be shared.
+    share_personal_media: bool = False
+    # A comma-separated list of the kinds this server takes; empty means all it allows.
+    share_types: str = ""
+    share_quota_mb: float = 50
+    share_video_mb: float = 25
+    share_image_mb: float = 2
+    share_gif_mb: float = 8
+    share_sound_mb: float = 2
+    share_sound_sec: int = 30
+    share_avatar_kb: float = 32
+    share_autohide_reports: int = 3
+    share_items_per_type: int = 50
+
     data_dir: str = "/data"
     exercise_catalogue: str = ""
 

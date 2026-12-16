@@ -281,6 +281,20 @@ def _trainer_roles(db: DbSession, user: User) -> dict[str, bool]:
     return {"trainer": row is not None, "lead": False}
 
 
+def _library_config(settings: Any, user: User | None) -> dict[str, Any]:
+    """The library block, only when the library is on and there is a session to show it to.
+
+    The key is ``shared``: that is the one openGym's client reads (``libraryOf`` in
+    ``lib/shared-api.js``), and a block under any other name would leave the screen shut.
+    """
+
+    if not (settings.library and user is not None):
+        return {}
+    from app.modules.opengym_compat.library import public_library_config
+
+    return {"shared": public_library_config()}
+
+
 @router.get("/config")
 def config(request: Request, db: Annotated[DbSession, Depends(get_db)]) -> dict[str, Any]:
     """What the sign-in screen and the boot read."""
@@ -305,6 +319,9 @@ def config(request: Request, db: Annotated[DbSession, Depends(get_db)]) -> dict[
         # trainer dashboard appears; every trainer route checks the grant again anyway.
         **({"trainers": {"on": True, "leadAccess": "row", "roles": _trainer_roles(db, user)}}
            if (settings.trainers and user is not None) else {}),
+        # The community library: the same rule as trainers, on its own switch. Imported here
+        # rather than at the top because the library module reads this one's session helper.
+        **_library_config(settings, user),
     }
 
 

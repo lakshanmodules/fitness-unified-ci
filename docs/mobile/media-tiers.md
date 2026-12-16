@@ -13,6 +13,13 @@ may be built and handed out: see the grant below.
 
 There are no 480, 720 or 1080 builds in the Android release. Three tiers is all that exists there.
 
+## Three apps, not three builds of one
+
+Each tier has its own applicationId (`app.fitnessunified.lite`, `.plus`, `.pro`), its own label and its
+own data directory, so they install side by side and never replace each other. **Changing tier means
+installing a second app, not upgrading**, and the data in the old one stays put. They share the signing
+key, so each tier can still update itself.
+
 ## Format and naming
 
 - Animations are **animated WebP** in every tier (VP8X container with an ANIM chunk), not MP4. The
@@ -60,3 +67,33 @@ repository's MP4 animations compress better than the animated WebP set.
   2. Once, here: extract the tier and attach the media as a release asset in our own repository, so
      CI downloads only the media and never their APK. Cheaper and repeatable, but it needs a release
      created in the repo.
+
+## Where the media lives now
+
+Not in this repository and no longer fetched from openGym's upstream at build time. It is in
+`lakshanmodules/fitness-unified-visuals`, private, owned by the same account:
+
+- `still/<id>.webp` (180 px, one per exercise) and `manifest.json` are in that repository's tree.
+  The manifest maps every exercise id to its still, its clip per tier, the pixel size, the byte
+  size and sha256 of each file, and whether that file really moves (the `ANIM` chunk of a WebP, the
+  sample count of an mp4).
+- The clips are release assets on its `media-v1` release (the archive of record; the build reads this
+  repository's own copy), one tarball per tier plus the stills and
+  `SHA256SUMS`: 6,554 clips each, 180 px h264 for lite, 240 px animated WebP for plus, 360 px
+  animated WebP for pro. 1.2 GB in total, which is why they are not in the git history.
+- `scripts/extract-media.mjs` in that repository rebuilds all of it from the app's own tier APKs,
+  deterministically, and records each APK's name, size and sha256 under `source` in the manifest.
+  `scripts/verify-media.mjs` checks the tree against the manifest: every id, every path, every
+  byte count, every hash, and every animated flag read from the file itself.
+
+The apk job reads the media from **this repository's own `media-v1` release**, with the token the
+workflow already has: `media-stills-v1.tar` and `media-<tier>-v1.tar`, unpacked into
+`dist/exercise-media/`. No separate secret is needed, and the visuals repository stays private as
+the archive of record rather than the build's source.
+
+`media/manifest.json` in this repository is the map the build checks itself against: every exercise
+id, its still, its clip per tier, pixel size, byte size and sha256, and whether the file moves.
+`scripts/check-media-manifest.mjs` fails the job if the unpacked media does not match it, naming the
+count and the first few missing files; openGym's `check-app-media.mjs` then fails it if the bundle
+asks for an extension the folder does not hold. A short or stale tarball therefore stops the build
+instead of shipping an app whose exercises are blank.

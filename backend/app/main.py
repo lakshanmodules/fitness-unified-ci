@@ -23,6 +23,9 @@ from app.modules.opengym_compat.media import router as media_router
 from app.modules.opengym_compat.oidc import router as oidc_router
 from app.modules.opengym_compat.passkeys import router as passkeys_router
 from app.modules.opengym_compat.push import router as push_router
+from app.modules.opengym_compat.misc import router as misc_router
+from app.modules.opengym_compat.integrations import router as integrations_router
+from app.modules.opengym_compat.library import router as library_router
 from app.modules.opengym_compat.routes import router as opengym_router
 from app.modules.sharing.dashboard import router as sharing_dashboard_router
 from app.modules.sharing.routes import router as sharing_router
@@ -69,6 +72,9 @@ app.include_router(calendar_router)
 app.include_router(media_router)
 app.include_router(coach_router)
 app.include_router(push_router)
+app.include_router(misc_router)
+app.include_router(library_router)
+app.include_router(integrations_router)
 
 
 @app.exception_handler(Exception)
