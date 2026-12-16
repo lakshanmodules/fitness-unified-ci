@@ -1,14 +1,19 @@
 // A tap on a Home Screen or Lock Screen widget opens the app with a link of its own:
 //
-//   opengym://home          Home
-//   opengym://stats         Stats (the streak, the records, the volume)
-//   opengym://weigh-in      Home with the weigh-in sheet open
-//   opengym://start?r=a,b   starts the next planned workout (those routines), or goes back to
+//   fitnessunified://home          Home
+//   fitnessunified://stats         Stats (the streak, the records, the volume)
+//   fitnessunified://weigh-in      Home with the weigh-in sheet open
+//   fitnessunified://start?r=a,b   starts the next planned workout (those routines), or goes back to
 //                           the one already running
-//   opengym://weigh-in?w=78.2[&u=kg]   the weigh-in sheet with that weight in (Assistant, lib/voice.js)
-//   opengym://start?today=1 today's plan as the app has it (Siri, Assistant, the long-press shortcut)
-//   opengym://start?do=finish  the running workout with its Finish sheet open (the live widget's
+//   fitnessunified://weigh-in?w=78.2[&u=kg]   the weigh-in sheet with that weight in (Assistant, lib/voice.js)
+//   fitnessunified://start?today=1 today's plan as the app has it (Siri, Assistant, the long-press shortcut)
+//   fitnessunified://start?do=finish  the running workout with its Finish sheet open (the live widget's
 //                           Finish button: saving asks what to keep, so it needs the app)
+//
+// `opengym://` is still read as well. It is the scheme upstream's widgets, shortcuts and stickers
+// were written with, and a widget placed before the fork, or a sticker on a gym bag, must keep
+// opening the app rather than nothing. The app answers both: the manifest's filter declares
+// `fitnessunified`, and this parser takes either name.
 //
 // iOS: the widget's widgetURL / Link (ios/App/App/WidgetViews.swift), the scheme registered in
 // Info.plist. Android: the widget's PendingIntent, an explicit intent to MainActivity carrying the
@@ -21,12 +26,14 @@
 import { MOBILE } from './mobile.js'
 import { parseSpokenWeight, convertWeight, weightInRange } from './voice.js'
 
-export const WIDGET_SCHEME = 'opengym'
+export const WIDGET_SCHEME = 'fitnessunified'
+/** Upstream's scheme, kept readable so links already out there still open the app. */
+export const LEGACY_WIDGET_SCHEME = 'opengym'
 
 /** What a link asks for, or null for anything that is not one of ours. */
 export function parseWidgetLink (url) {
   if (typeof url !== 'string') return null
-  const m = /^opengym:\/\/([a-z-]+)\/?(?:\?(.*))?$/i.exec(url.trim())
+  const m = /^(?:fitnessunified|opengym):\/\/([a-z-]+)\/?(?:\?(.*))?$/i.exec(url.trim())
   if (!m) return null
   const what = m[1].toLowerCase()
   const q = new URLSearchParams(m[2] || '')

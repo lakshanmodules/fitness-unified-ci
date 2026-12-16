@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { parseWidgetLink, runWidgetLink } from './widget-links.js'
+import { LEGACY_WIDGET_SCHEME, WIDGET_SCHEME, parseWidgetLink, runWidgetLink } from './widget-links.js'
 
 // What a tap on a widget opens (the links are built in ios/App/App/WidgetViews.swift and
 // android/.../OpenGymWidgetProvider.java: keep the three in step).
@@ -13,8 +13,21 @@ describe('parseWidgetLink', () => {
     expect(parseWidgetLink('opengym://start')).toEqual({ action: 'start', ids: [] })
   })
 
+  // The links this build writes are fitnessunified://. Upstream's opengym:// links are still read,
+  // so a widget placed before the fork, or a sticker on a gym bag, keeps opening the app.
+  it('reads its own scheme, and upstream\'s as well', () => {
+    expect(WIDGET_SCHEME).toBe('fitnessunified')
+    expect(LEGACY_WIDGET_SCHEME).toBe('opengym')
+    for (const scheme of ['fitnessunified', 'opengym', 'FitnessUnified', 'OPENgym']) {
+      expect(parseWidgetLink(scheme + '://home'), scheme).toEqual({ to: '/' })
+      expect(parseWidgetLink(scheme + '://stats'), scheme).toEqual({ to: '/stats' })
+      expect(parseWidgetLink(scheme + '://weigh-in'), scheme).toEqual({ action: 'weigh-in' })
+      expect(parseWidgetLink(scheme + '://start?r=r1'), scheme).toEqual({ action: 'start', ids: ['r1'] })
+    }
+  })
+
   it('ignores anything else', () => {
-    for (const u of [null, 42, '', 'https://opengym.ch/stats', 'opengym://settings', 'opengym://stats/../admin', 'javascript:alert(1)']) {
+    for (const u of [null, 42, '', 'https://opengym.ch/stats', 'opengym://settings', 'strivalam://home', 'fitnessunifiedx://home', 'opengym://stats/../admin', 'javascript:alert(1)']) {
       expect(parseWidgetLink(u), String(u)).toBeNull()
     }
   })
