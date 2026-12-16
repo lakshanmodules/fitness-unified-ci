@@ -67,3 +67,29 @@ repository's MP4 animations compress better than the animated WebP set.
   2. Once, here: extract the tier and attach the media as a release asset in our own repository, so
      CI downloads only the media and never their APK. Cheaper and repeatable, but it needs a release
      created in the repo.
+
+## Where the media lives now
+
+Not in this repository and no longer fetched from openGym's upstream at build time. It is in
+`lakshanmodules/fitness-unified-visuals`, private, owned by the same account:
+
+- `still/<id>.webp` (180 px, one per exercise) and `manifest.json` are in that repository's tree.
+  The manifest maps every exercise id to its still, its clip per tier, the pixel size, the byte
+  size and sha256 of each file, and whether that file really moves (the `ANIM` chunk of a WebP, the
+  sample count of an mp4).
+- The clips are release assets on its `media-v1` release, one tarball per tier plus the stills and
+  `SHA256SUMS`: 6,554 clips each, 180 px h264 for lite, 240 px animated WebP for plus, 360 px
+  animated WebP for pro. 1.2 GB in total, which is why they are not in the git history.
+- `scripts/extract-media.mjs` in that repository rebuilds all of it from the app's own tier APKs,
+  deterministically, and records each APK's name, size and sha256 under `source` in the manifest.
+  `scripts/verify-media.mjs` checks the tree against the manifest: every id, every path, every
+  byte count, every hash, and every animated flag read from the file itself.
+
+The apk job fetches `media-stills-v1.tar` and `media-<tier>-v1.tar` from that release and unpacks
+them into `dist/exercise-media/`, then runs openGym's `check-app-media.mjs`, which fails the build
+if the bundle asks for an extension the folder does not hold.
+
+**One secret is needed:** the visuals repository is private and a workflow's own token cannot read
+another repository, so `VISUALS_TOKEN` must be set in this repository's secrets: a fine-grained
+personal access token with `Contents: read` on `lakshanmodules/fitness-unified-visuals`. Without it
+the job stops with a message saying so, rather than building an app with no media.
