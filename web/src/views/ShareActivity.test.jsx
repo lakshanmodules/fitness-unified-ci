@@ -78,6 +78,13 @@ it('takes a stat onto the card in the order it is tapped, and off again', async 
   expect(onCard()).not.toContain('Steps, number 6 on the card')
 })
 
+it('offers the two story designs beside the card', async () => {
+  const text = await render()
+  for (const label of ['Card', 'Night', 'Race bib']) expect(text).toContain(label)
+  await click('Race bib')
+  expect(JSON.parse(localStorage.getItem('og_activity_card')).design).toBe('bib')
+})
+
 it('remembers the last setup on the device', async () => {
   await render()
   await click('Map')

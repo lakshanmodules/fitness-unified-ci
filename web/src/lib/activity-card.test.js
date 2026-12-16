@@ -3,7 +3,7 @@
 // placement or a missing number is visible as data.
 import { describe, expect, it } from 'vitest'
 import {
-  LAYOUTS, STATS, autoStats, activityCardModel, layoutActivityCard, normalizeOptions, clock,
+  LAYOUTS, STATS, STORIES, STORY_PALETTE, autoStats, activityCardModel, layoutActivityCard, layoutStory, normalizeOptions, clock,
   darkenAlpha, estimateWidth, fitRoute, fitSeries, drawActivityCard, SPORT_COLOUR,
 } from './activity-card.js'
 
@@ -235,5 +235,48 @@ describe('nothing is drawn across the numbers', () => {
     expect(white.ops.find(o => o.kind === 'polyline').colour).toBe('#ffffff')
     const black = layoutActivityCard(activityCardModel(full, { layout: 'map', colour: 'black' }))
     expect(black.ops.find(o => o.kind === 'polyline').colour).toBe('#0c0e12')
+  })
+})
+
+describe('the two story designs', () => {
+  const route = Array.from({ length: 40 }, (_, i) => [12.9 + i * 0.0003, 77.5 + Math.sin(i / 6) * 0.003])
+  const model = activityCardModel({ ...RUN, route }, { stats: ['distance', 'time', 'pace', 'elevation', 'hrAvg'] })
+
+  it('is a 1080x1920 story of its own, in FitShare\'s two designs', () => {
+    for (const design of STORIES) {
+      const out = layoutStory(model, { design })
+      expect(out.width).toBe(1080)
+      expect(out.height).toBe(1920)
+      expect(out.ops[0].kind).toBe('background')
+      expect(out.palette).toEqual(STORY_PALETTE[design])
+    }
+    // Night is dark with the sport's accent; the bib is a white plate on paper.
+    expect(STORY_PALETTE.night.ink).toBe('#f7f9ff')
+    expect(STORY_PALETTE.bib.bg).toBe('#f4f1ea')
+    expect(layoutStory(model, { design: 'bib' }).ops.some(o => o.kind === 'panel' && o.colour === '#ffffff')).toBe(true)
+  })
+
+  it('keeps the title, the big number and the rows from landing on each other', () => {
+    const night = layoutStory(model, { design: 'night' })
+    const title = night.ops.find(o => o.kind === 'text' && o.text === model.title)
+    const big = night.ops.find(o => o.kind === 'text' && o.text === '8.10' && o.size > 100)
+    const label = night.ops.find(o => o.kind === 'text' && o.text === 'DISTANCE')
+    const rule = night.ops.find(o => o.kind === 'rect')
+    // Baselines, not boxes: the big number starts below the title, the rule sits under it, and the
+    // label under the rule.
+    expect(big.y - big.size).toBeGreaterThan(title.y)
+    expect(rule.y).toBeGreaterThan(big.y)
+    expect(label.y).toBeGreaterThan(rule.y)
+    // Every row is on the card, and the date is below the last one.
+    const rows = night.ops.filter(o => o.kind === 'text' && ['TIME', 'PACE', 'ELEVATION', 'AVG HR'].includes(o.text))
+    expect(rows).toHaveLength(4)
+    const date = night.ops.find(o => o.kind === 'text' && o.text === '2026-12-14')
+    expect(date.y).toBeGreaterThan(Math.max(...rows.map(r => r.y)))
+  })
+
+  it('shows the same numbers as the card, so the stats are picked once', () => {
+    const bib = layoutStory(model, { design: 'bib' })
+    const texts = bib.ops.filter(o => o.kind === 'text').map(o => o.text)
+    expect(texts).toEqual(expect.arrayContaining(['8.10', '42:00', '5:11', '96', '148']))
   })
 })

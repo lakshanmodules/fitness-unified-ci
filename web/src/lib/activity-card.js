@@ -349,11 +349,20 @@ export function drawActivityCard(ctx, layout, { family = 'system-ui, sans-serif'
   for (const op of layout.ops) {
     ctx.save?.()
     if (op.alpha != null) ctx.globalAlpha = op.alpha
-    if (op.kind === 'scrim') {
+    if (op.kind === 'background') {
+      const g = ctx.createLinearGradient?.(0, 0, 0, layout.height)
+      if (g && op.to) { g.addColorStop(0, op.from); g.addColorStop(1, op.to); ctx.fillStyle = g } else ctx.fillStyle = op.from
+      ctx.fillRect(0, 0, layout.width, layout.height)
+    } else if (op.kind === 'circle') {
+      ctx.fillStyle = op.colour
+      ctx.beginPath?.()
+      ctx.arc?.(op.x, op.y, op.r, 0, Math.PI * 2)
+      ctx.fill()
+    } else if (op.kind === 'scrim') {
       ctx.fillStyle = '#000000'
       ctx.fillRect(op.x, op.y, op.w, op.h)
     } else if (op.kind === 'panel') {
-      ctx.fillStyle = '#000000'
+      ctx.fillStyle = op.colour || '#000000'
       roundPath(ctx, op.x, op.y, op.w, op.h, op.r)
       ctx.fill()
     } else if (op.kind === 'rect') {
@@ -370,7 +379,7 @@ export function drawActivityCard(ctx, layout, { family = 'system-ui, sans-serif'
     } else if (op.kind === 'text') {
       ctx.fillStyle = op.colour
       ctx.font = `${op.weight || '400'} ${op.size}px ${family}`
-      ctx.textAlign = op.align === 'right' ? 'right' : 'left'
+      ctx.textAlign = op.align === 'center' ? 'center' : op.align === 'right' ? 'right' : 'left'
       ctx.fillText(op.text, op.x, op.y)
     }
     ctx.restore?.()
@@ -386,4 +395,82 @@ function roundPath(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y + h, x, y, rr)
   ctx.arcTo(x, y, x + w, y, rr)
   ctx.closePath()
+}
+
+// ---------------------------------------------------------------- the two story designs
+//
+// FitShare ships two full designs of its own beside the plain card: Night and Race bib, both at
+// 1080x1920. They are not the card with different colours - the layout is its own - so they get
+// their own function and share only the model and the painter.
+
+/** The palette of each story design: background, ink, and the accent that carries the number. */
+export const STORY_PALETTE = {
+  night: { bg: '#0b1020', bg2: '#161d33', ink: '#f7f9ff', dim: '#9aa6c4', accent: '#a3e635' },
+  bib: { bg: '#f4f1ea', bg2: '#e6e1d4', ink: '#12151b', dim: '#5b6472', accent: '#e11d48' },
+}
+
+/**
+ * A story, as drawing operations. `design` is `night` or `bib`; the numbers come from the same
+ * model the card uses, so a person picks their stats once and gets both pictures.
+ */
+export function layoutStory(model, { design = 'night', width = 1080, height = 1920 } = {}) {
+  const W = width, H = height
+  const pal = STORY_PALETTE[design] || STORY_PALETTE.night
+  const pad = Math.round(W * 0.08)
+  const ops = [{ kind: 'background', from: pal.bg, to: pal.bg2 }]
+  const main = model.stats[0]
+  const rest = model.stats.slice(1, 5)
+  const labelSize = Math.round(W * 0.028)
+
+  if (design === 'bib') {
+    // The bib: a white plate with a pin at each corner, the number in the middle, the name across
+    // the top and the rest of the numbers in a row at the foot.
+    const plate = { x: pad, y: Math.round(H * 0.22), w: W - pad * 2, h: Math.round(H * 0.42), r: Math.round(W * 0.02) }
+    ops.push({ kind: 'panel', x: plate.x, y: plate.y, w: plate.w, h: plate.h, r: plate.r, alpha: 1, colour: '#ffffff' })
+    for (const [px, py] of [[plate.x + 30, plate.y + 30], [plate.x + plate.w - 30, plate.y + 30], [plate.x + 30, plate.y + plate.h - 30], [plate.x + plate.w - 30, plate.y + plate.h - 30]]) {
+      ops.push({ kind: 'circle', x: px, y: py, r: 10, colour: pal.dim, alpha: 0.5 })
+    }
+    ops.push({ kind: 'text', text: model.title.toUpperCase(), x: plate.x + plate.w / 2, y: plate.y + Math.round(H * 0.05), size: Math.round(W * 0.045), weight: '700', colour: pal.ink, align: 'center' })
+    if (main) {
+      ops.push({ kind: 'text', text: main.value, x: plate.x + plate.w / 2, y: plate.y + Math.round(plate.h * 0.55), size: Math.round(W * 0.2), weight: '700', colour: pal.ink, align: 'center' })
+      ops.push({ kind: 'text', text: [main.label.toUpperCase(), main.unit].filter(Boolean).join('  '), x: plate.x + plate.w / 2, y: plate.y + Math.round(plate.h * 0.68), size: labelSize, weight: '600', colour: pal.dim, align: 'center', spacing: Math.round(labelSize * 0.14) })
+    }
+    ops.push({ kind: 'text', text: model.date || '', x: plate.x + plate.w / 2, y: plate.y + plate.h - Math.round(H * 0.03), size: Math.round(W * 0.026), weight: '600', colour: pal.dim, align: 'center' })
+    const each = (W - pad * 2) / Math.max(1, rest.length)
+    rest.forEach((s, i) => {
+      const x = pad + each * i + each / 2
+      ops.push({ kind: 'text', text: s.value, x, y: Math.round(H * 0.76), size: Math.round(W * 0.07), weight: '700', colour: pal.ink, align: 'center' })
+      ops.push({ kind: 'text', text: s.label.toUpperCase(), x, y: Math.round(H * 0.76) + Math.round(W * 0.05), size: labelSize, weight: '600', colour: pal.dim, align: 'center', spacing: Math.round(labelSize * 0.1) })
+    })
+    ops.push({ kind: 'text', text: model.sportLabel.toUpperCase(), x: W / 2, y: Math.round(H * 0.09), size: Math.round(W * 0.03), weight: '600', colour: pal.dim, align: 'center', spacing: Math.round(W * 0.006) })
+    ops.push({ kind: 'text', text: 'openGym', x: W / 2, y: Math.round(H * 0.93), size: Math.round(W * 0.028), weight: '700', colour: pal.dim, align: 'center' })
+    return { width: W, height: H, design, palette: pal, ops }
+  }
+
+  // Night: the route as a faint line behind everything, the sport small at the top, the title, the
+  // big number with a rule under it, then the rest of the numbers as label-and-value rows. Every
+  // block is placed from the one above it, so a long title or a tall number never lands on the next
+  // line (the first render did exactly that).
+  if (model.route) {
+    ops.push({ kind: 'polyline', points: fitRoute(model.route, { x: pad, y: Math.round(H * 0.12), w: W - pad * 2, h: Math.round(H * 0.4) }), width: Math.round(W * 0.006), colour: pal.accent, alpha: 0.35 })
+  }
+  ops.push({ kind: 'text', text: model.sportLabel.toUpperCase(), x: pad, y: Math.round(H * 0.08), size: Math.round(W * 0.03), weight: '600', colour: pal.dim, spacing: Math.round(W * 0.006) })
+  ops.push({ kind: 'text', text: model.title, x: pad, y: Math.round(H * 0.6), size: Math.round(W * 0.07), weight: '700', colour: pal.ink })
+  if (main) {
+    const bigSize = Math.round(W * 0.12)
+    const baseline = Math.round(H * 0.71)
+    ops.push({ kind: 'text', text: main.value, x: pad, y: baseline, size: bigSize, weight: '700', colour: pal.accent })
+    const vw = estimateWidth(main.value, bigSize, '700')
+    if (main.unit) ops.push({ kind: 'text', text: main.unit, x: pad + vw + Math.round(W * 0.012), y: baseline, size: Math.round(W * 0.035), weight: '600', colour: pal.ink })
+    ops.push({ kind: 'rect', x: pad, y: Math.round(H * 0.735), w: Math.round(W * 0.18), h: Math.round(H * 0.004), colour: pal.accent })
+    ops.push({ kind: 'text', text: main.label.toUpperCase(), x: pad, y: Math.round(H * 0.775), size: labelSize, weight: '600', colour: pal.dim, spacing: Math.round(labelSize * 0.14) })
+  }
+  rest.slice(0, 4).forEach((s, i) => {
+    const y = Math.round(H * 0.82) + i * Math.round(H * 0.04)
+    ops.push({ kind: 'text', text: s.label.toUpperCase(), x: pad, y, size: labelSize, weight: '600', colour: pal.dim, spacing: Math.round(labelSize * 0.12) })
+    ops.push({ kind: 'text', text: s.unit ? `${s.value} ${s.unit}` : s.value, x: W - pad, y, size: Math.round(W * 0.04), weight: '700', colour: pal.ink, align: 'right' })
+  })
+  ops.push({ kind: 'text', text: model.date || '', x: pad, y: Math.round(H * 0.975), size: Math.round(W * 0.026), weight: '600', colour: pal.dim })
+  ops.push({ kind: 'text', text: 'openGym', x: W - pad, y: Math.round(H * 0.975), size: Math.round(W * 0.026), weight: '700', colour: pal.dim, align: 'right' })
+  return { width: W, height: H, design, palette: pal, ops }
 }
