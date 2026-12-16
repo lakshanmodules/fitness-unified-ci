@@ -85,6 +85,24 @@ it('offers the two story designs beside the card', async () => {
   expect(JSON.parse(localStorage.getItem('og_activity_card')).design).toBe('bib')
 })
 
+it('keeps a setup as a look, applies it in one tap, and deletes it', async () => {
+  await render()
+  await click('Map')
+  const field = host.querySelector('input[aria-label="Name this look"]')
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
+    setter.call(field, 'Race day')
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await click('Save the look')
+  expect([...host.querySelectorAll('button')].map(b => b.getAttribute('aria-label'))).toContain('Use the look Race day')
+  await click('Card')
+  await click('Use the look Race day')
+  expect(JSON.parse(localStorage.getItem('og_activity_card')).layout).toBe('map')
+  await click('Delete the look Race day')
+  expect([...host.querySelectorAll('button')].map(b => b.getAttribute('aria-label'))).not.toContain('Use the look Race day')
+})
+
 it('remembers the last setup on the device', async () => {
   await render()
   await click('Map')
