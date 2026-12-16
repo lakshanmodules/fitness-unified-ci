@@ -1,0 +1,147 @@
+/* ============================================================================
+   V2 · Apple design language — tokens
+   ----------------------------------------------------------------------------
+   The rework targets the design language Apple shipped in iOS 27 and macOS 27
+   ("Golden Gate", September 2026), which is the Liquid Glass language of 26 with
+   the 27 refinements: a user-controlled tint on the glass, deeper separation
+   through a darker edge and brighter highlight, and on the Mac a uniform toolbar,
+   edge-to-edge sidebars with coloured icons and one window corner radius.
+
+   Everything here is namespaced --ax-* so it can sit beside openGym's own tokens
+   in index.css without either file reaching into the other.
+
+   Informed by Apple's published Human Interface Guidelines (Materials, Color,
+   Typography, Layout, Tab bars, Toolbars, Sidebars) and by Apple's public
+   statements about the 27 releases. Every value here is our own decision: none of
+   it comes from Apple's design-resource files, which are licensed for mock-ups of
+   Apple-platform apps only and are not used in this project.
+   ========================================================================== */
+
+:root {
+  /* ---- faces ---------------------------------------------------------- */
+  /* The system font, which is SF on Apple hardware. No SF is bundled: it is not
+     redistributable, and on Android the platform font is the right one to use. */
+  --ax-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", system-ui, Roboto, sans-serif;
+  --ax-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", "Segoe UI", system-ui, Roboto, sans-serif;
+
+  /* ---- text styles ------------------------------------------------------
+     iOS 27 defaults. The Mac block below steps the same scale down to macOS
+     sizes (13 pt body), so one set of components serves both. */
+  --ax-large-title: 34px;  --ax-large-title-lh: 41px; --ax-large-title-ls: -.024em; --ax-large-title-w: 400;
+  --ax-title-1: 28px;      --ax-title-1-lh: 34px;     --ax-title-1-ls: -.021em;     --ax-title-1-w: 400;
+  --ax-title-2: 22px;      --ax-title-2-lh: 28px;     --ax-title-2-ls: -.018em;     --ax-title-2-w: 400;
+  --ax-title-3: 20px;      --ax-title-3-lh: 25px;     --ax-title-3-ls: -.015em;     --ax-title-3-w: 400;
+  --ax-headline: 17px;     --ax-headline-lh: 22px;    --ax-headline-ls: -.011em;    --ax-headline-w: 600;
+  --ax-body: 17px;         --ax-body-lh: 22px;        --ax-body-ls: -.011em;        --ax-body-w: 400;
+  --ax-callout: 16px;      --ax-callout-lh: 21px;     --ax-callout-ls: -.009em;     --ax-callout-w: 400;
+  --ax-subhead: 15px;      --ax-subhead-lh: 20px;     --ax-subhead-ls: -.007em;     --ax-subhead-w: 400;
+  --ax-footnote: 13px;     --ax-footnote-lh: 18px;    --ax-footnote-ls: -.003em;    --ax-footnote-w: 400;
+  --ax-caption-1: 12px;    --ax-caption-1-lh: 16px;   --ax-caption-1-ls: 0em;       --ax-caption-1-w: 400;
+  --ax-caption-2: 11px;    --ax-caption-2-lh: 13px;   --ax-caption-2-ls: .006em;    --ax-caption-2-w: 400;
+
+  /* ---- shape: concentric geometry --------------------------------------
+     HIG "Get to know the new design system": three shape types, fixed radius,
+     capsule, and concentric (parent radius minus padding). A child inside a
+     --ax-r-xl card with --ax-pad-card padding gets --ax-r-inner, so the two
+     curves share a centre instead of drifting apart. */
+  --ax-r-xl: 27px;      /* a grouped card: large enough to read as one object */
+  --ax-r-lg: 20px;      /* a row or a nested surface */
+  --ax-r-md: 13px;      /* a control */
+  --ax-r-sm: 10px;
+  --ax-r-xs: 7px;
+  --ax-r-capsule: 999px;
+  --ax-pad-card: 16px;
+  --ax-r-inner: calc(var(--ax-r-xl) - var(--ax-pad-card));
+  --ax-gutter: 20px;    /* the phone's content margin */
+  --ax-group-gap: 14px;
+
+  /* ---- materials --------------------------------------------------------
+     Liquid Glass is the functional layer: bars, sidebars, toolbars, floating
+     controls. It is never used in the content layer, where standard materials
+     (a plain surface) do the work. --ax-glass-tint is the 27 slider: 0% is the
+     clearest the system allows, 100% is fully tinted. */
+  --ax-glass-tint: 90%;   /* how much of #1A1A1A a bar carries over content */
+  --ax-glass-blur: 30px;  /* enough blur that text under a bar stops being readable */
+  --ax-glass-sat: 120%;   /* keeps colour under the glass from going grey */
+  --ax-glass-fill: color-mix(in srgb, #1A1A1A var(--ax-glass-tint), transparent);
+  /* Bars sit over content that must not read through them: the HIG's regular
+     variant blurs and adjusts luminosity, it is not a see-through pane. */
+  --ax-bar-fill: color-mix(in srgb, #1A1A1A var(--ax-glass-tint), transparent);
+  --ax-glass-line: rgba(255, 255, 255, .13);      /* the brighter top highlight of 27 */
+  --ax-glass-edge: rgba(255, 255, 255, .07);
+  --ax-scrim: rgba(0, 0, 0, .34);                 /* clear glass over bright media: 35% in the HIG */
+
+  /* ---- depth ------------------------------------------------------------
+     macOS 27 darkens the edge and brightens the highlight rather than stacking
+     heavier shadows; the shadow is only there to lift a bar off the content. */
+  --ax-shadow-bar: 0 1px 0 rgba(255, 255, 255, .05), 0 14px 34px -22px rgba(0, 0, 0, .9);
+  --ax-shadow-float: 0 20px 48px -18px rgba(0, 0, 0, .72), 0 2px 10px -4px rgba(0, 0, 0, .5);
+  --ax-shadow-card: 0 1px 0 rgba(255, 255, 255, .03);
+
+  /* ---- motion ------------------------------------------------------------
+     A spring-out curve, not a linear ease: presses scale and settle. */
+  --ax-spring: cubic-bezier(.32, .72, 0, 1);
+  --ax-dur-1: 150ms;
+  --ax-dur-2: 260ms;
+  --ax-dur-3: 420ms;
+  --ax-press: .97;
+
+  /* ---- chrome metrics ---------------------------------------------------- */
+  --ax-nav-h: 44px;
+  --ax-large-h: 64px;
+  --ax-sidebar-w: 256px; /* a desktop sidebar, wide enough for the longest label */
+  --ax-toolbar-h: 52px;
+  --ax-tabbar-h: 62px;  /* bar height, with 54 px items */
+}
+
+:root[data-theme="light"] {
+  --ax-glass-fill: color-mix(in srgb, #ffffff 74%, transparent);
+  --ax-bar-fill: color-mix(in srgb, #FFFFFF 70%, transparent);
+  --ax-glass-line: rgba(255, 255, 255, .9);
+  --ax-glass-edge: rgba(0, 0, 0, .07);
+  --ax-scrim: rgba(255, 255, 255, .5);
+  --ax-shadow-bar: 0 1px 0 rgba(0, 0, 0, .05), 0 14px 30px -22px rgba(0, 0, 0, .3);
+  --ax-shadow-float: 0 18px 44px -20px rgba(0, 0, 0, .26), 0 2px 8px -4px rgba(0, 0, 0, .12);
+  --ax-shadow-card: 0 1px 0 rgba(255, 255, 255, .8);
+}
+
+/* The Mac runs the same text styles one step smaller than the phone, but not as
+   small as 13: this is a data-dense app, and 15 px body with a 12 px footnote is
+   the size that stays readable across a 1512 px window without zooming. */
+@media (min-width: 1024px) {
+  :root {
+    --ax-large-title: 26px; --ax-large-title-lh: 32px; --ax-large-title-ls: -.02em;
+    --ax-title-1: 22px;     --ax-title-1-lh: 26px;     --ax-title-1-ls: -.017em;
+    --ax-title-2: 17px;     --ax-title-2-lh: 22px;     --ax-title-2-ls: -.014em;
+    --ax-title-3: 15px;     --ax-title-3-lh: 20px;     --ax-title-3-ls: -.012em;
+    --ax-headline: 15px;    --ax-headline-lh: 20px;    --ax-headline-ls: -.005em; --ax-headline-w: 700;
+    --ax-body: 15px;        --ax-body-lh: 20px;        --ax-body-ls: -.003em;
+    --ax-callout: 14px;     --ax-callout-lh: 19px;
+    --ax-subhead: 13px;     --ax-subhead-lh: 18px;
+    --ax-footnote: 12px;    --ax-footnote-lh: 16px;
+    --ax-caption-1: 12px;   --ax-caption-1-lh: 16px;
+    --ax-caption-2: 11px;   --ax-caption-2-lh: 14px;
+    --ax-r-xl: 20px;        /* a Mac window's grouped card is tighter */
+    --ax-r-lg: 14px;
+    --ax-r-md: 9px;
+    --ax-pad-card: 14px;
+    --ax-r-inner: calc(var(--ax-r-xl) - var(--ax-pad-card));
+  }
+}
+
+/* Accessibility: the HIG asks every custom colour to work with Increase
+   Contrast, and every animation to respect Reduce Motion. */
+@media (prefers-contrast: more) {
+  :root {
+    --ax-glass-tint: 88%;
+    --ax-glass-line: rgba(255, 255, 255, .34);
+    --ax-glass-edge: rgba(255, 255, 255, .22);
+  }
+  :root[data-theme="light"] {
+    --ax-glass-line: rgba(0, 0, 0, .3);
+    --ax-glass-edge: rgba(0, 0, 0, .22);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --ax-dur-1: 0ms; --ax-dur-2: 0ms; --ax-dur-3: 0ms; --ax-press: 1; }
+}

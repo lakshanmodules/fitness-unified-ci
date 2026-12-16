@@ -22,10 +22,11 @@ import WeightRate from '../components/WeightRate.jsx'
 import Heatmap from '../components/Heatmap.jsx'
 import { SeasonDeco } from '../components/Seasonal.jsx'
 import Icon from '../components/Icon.jsx'
+import { SearchIconButton } from '../components/SearchSheet.jsx'
 import { StreakCard } from '../components/Streak.jsx'
 import { ChallengesStatsCard } from '../components/Challenges.jsx'
 import { wrappedYears } from '../lib/wrapped.js'
-import { openWrapped, openMonthStory } from '../lib/wrapped-ui.js'
+import { openMonthStory } from '../lib/wrapped-ui.js'
 import { useStatsPick } from '../lib/stats-pick.ts'
 import DailyFormCard from '../components/DailyFormCard.jsx'
 import { offeredMonth, monthLabel } from '../lib/month-story.js'
@@ -586,7 +587,7 @@ export function StatsIndex({ sections }) {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => { window.removeEventListener('scroll', onScroll); if (raf) window.cancelAnimationFrame(raf) }
   }, [orderKey]) // eslint-disable-line react-hooks/exhaustive-deps
-  return <nav className="stats-index" aria-label={t('Stats')}>
+  return <nav className="stats-index" aria-label={t('Progress')}>
     <Segmented className="stats-index-seg" value={sections.some(x => x.value === cur) ? cur : first} onChange={v => go(v)} options={sections} />
   </nav>
 }
@@ -948,8 +949,6 @@ export default function Stats() {
     keep('tools') && <Row key="t" title={t('Tools')} subtitle={t('1RM table, RPE load, DOTS, BMI, body fat, pace.')} accessory="chevron" className="stats-link" onClick={() => nav('/tools')} />,
     keep('month') && storyMonth && <Row key="month" title={t('Your month')} value={storyMonth === todayISO().slice(0, 7) ? t('So far') : monthLabel(storyMonth)} accessory="chevron"
       className="stats-link month-story" onClick={() => openMonthStory(storyMonth)} />,
-    ...(keep('year') ? wrapped : []).map(y => <Row key={y} title={t('Your year')} value={y === thisYear ? t('So far') : String(y)} accessory="chevron"
-      className="stats-link" onClick={() => openWrapped(y)} />),
   ].filter(Boolean)
   const statsLinks = linkRows.length > 0 && <div>
     <h4 className="sec">{t('More')}</h4>
@@ -1136,8 +1135,9 @@ export default function Stats() {
   }
 
   return <>
-    <div className="hdr"><SeasonDeco spot="stats-hdr" /><div><h1>{t('Stats')}</h1><div className="sub">{t('Progress & history')}</div></div>
+    <div className="hdr"><SeasonDeco spot="stats-hdr" /><div><h1>{t('Progress')}</h1></div>
       <div className="row" style={{ gap: 8 }}>
+        <SearchIconButton />
         <button className="iconbtn" onClick={reportSheet} aria-label={t('Performance report')} title={t('Performance report')}><Icon name="note" /></button>
         <button className="iconbtn" data-tour="stats-history" onClick={() => nav('/history')} aria-label={t('History')}><Icon name="history" /></button>
       </div></div>

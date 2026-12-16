@@ -21,3 +21,6 @@ data/
 .vscode/
 .idea/
 .DS_Store
+
+# The phone shell's copied web build (mobile/scripts/copy-web.mjs), made by cap sync.
+mobile/www/

@@ -57,6 +57,7 @@ import { useTourOffer } from './lib/tour-offer.js'
 import { exitWorkoutEdit, beginWorkout, bwSheet, finishWorkoutNow, confirmSheet } from './sheets.jsx'
 import { BrandMark } from './components/BrandLogo.jsx'
 import TabBar from './components/TabBar.jsx'
+import AppChrome from './components/apple/AppChrome.jsx'
 import Activities, { ActivityDetail } from './views/Activities.jsx'
 import Health from './views/Health.jsx'
 import Record from './views/Record.jsx'
@@ -71,8 +72,6 @@ import Toast from './components/Toast.jsx'
 import SyncBanner from './components/SyncBanner.jsx'
 import RestTimer from './components/RestTimer.jsx'
 import TimerFlash from './components/TimerFlash.jsx'
-import { SeasonalLayer } from './components/Seasonal.jsx'
-import { WrappedLayer } from './components/WrappedEntry.jsx'
 import { openDeviceLinkRedeem } from './components/Passkeys.jsx'
 import { useAnimPacksBoot, useAnimOffer } from './components/Animations.jsx'
 import { useNfcTagLinks } from './components/Nfc.jsx'
@@ -120,6 +119,11 @@ const Muscles = lazyView(() => import('./views/Muscles.jsx'))
 // The community library of the server (views/Community.jsx): only with LIBRARY=on and the module on.
 const Community = lazyView(() => import('./views/Community.jsx'))
 const SettingsRoute = lazyView(() => import('./views/Settings.jsx').then(m => ({ default: m.SettingsRoute })))
+// The V2 component gallery (docs/v2/DESIGN-SYSTEM.md §8). Review surface only: the route
+// exists when the URL asks for it with ?kit, and nothing in the product links to it.
+const Kit = lazyView(() => import('./views/Kit.jsx'))
+// HashRouter keeps the query inside the fragment (#/kit?theme=light), so look there.
+const KIT = /(?:^|[#?&/])kit(?:[?&/=]|$)/.test(typeof location === 'undefined' ? '' : location.hash)
 // The app tour's overlay (components/Tour.jsx): fetched when it opens, never before.
 const loadTour = () => import('./components/Tour.jsx')
 const Tour = lazy(loadTour)
@@ -439,6 +443,7 @@ function Shell() {
       <Route path="/connect/:id" element={<Connect />} />
       {/* Use your subscription: openGym as a connector in Claude, ChatGPT or Gemini (sub-connect-146). */}
       <Route path="/assistants" element={<Assistants />} />
+      {KIT && <Route path="/kit" element={<Kit />} />}
       <Route path="/settings" element={<SettingsRoute />} />
       <Route path="/settings/:page" element={<SettingsRoute />} />
       {/* The Coach screens gate themselves on the instance config; the routes exist whenever the
@@ -475,6 +480,9 @@ function Shell() {
           including on the sign-in screen, when the server has just ended the session. */}
       <SyncBanner />
       {!noTabs && <TabBar onStart={startOrPreview} onPick={startPickerSheet} />}
+      {/* macOS 27 (wide windows only): the sidebar and the window's toolbar, which
+          stand in for the tab bar there. Renders nothing on a phone. */}
+      {!noTabs && <AppChrome onStart={startOrPreview} onPick={startPickerSheet} />}
       {!noTabs && authed && <ScrollTopButton off={loc.pathname === '/workout'} path={loc.pathname} />}
       <RestTimer />
       {/* A circuit's clock, the whole screen (lib/circuit.js): opened from its card in the workout. */}
@@ -483,11 +491,6 @@ function Shell() {
       <Toast />
       <TimerFlash />
       {tour && authed && <Suspense fallback={null}><Tour /></Suspense>}
-      {/* Seasonal decoration (lib/seasonal.js): nothing, and nothing loaded, out of season. Never
-          over a running workout or the first-launch screens. */}
-      {authed && !needsMobileOnboarding && !permSteps && <SeasonalLayer hidden={inWorkout || loc.pathname === '/workout'} />}
-      {/* Your year in openGym (components/WrappedEntry.jsx): nothing loaded until it is opened. */}
-      {authed && isOn(S, 'motivation') && <WrappedLayer ready={setupDone} />}
     </>
   )
 }

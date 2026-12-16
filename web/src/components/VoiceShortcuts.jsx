@@ -20,7 +20,7 @@ function VoiceShortcuts({ close }) {
         <Section>
           <Row icon="play" iconTint="var(--green)" title={t('Start workout')} subtitle={t('Starts what’s planned for today, or opens the one already running.')} />
           <Row icon="scale" iconTint="var(--green)" title={t('Log body weight')} />
-          <Row icon="chart" iconTint="var(--blue)" title={t('Stats')} />
+          <Row icon="chart" iconTint="var(--blue)" title={t('Progress')} />
         </Section>
         <div className="small dim" style={{ marginBottom: 12 }}>{t('Google Assistant can open them by voice too.')}</div>
       </>

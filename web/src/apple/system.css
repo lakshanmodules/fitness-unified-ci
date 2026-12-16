@@ -1,0 +1,827 @@
+/* ============================================================================
+   V2 · Apple design language — the system
+   ----------------------------------------------------------------------------
+   Three layers, in the order the HIG describes them:
+
+   1. The functional layer (Liquid Glass): the navigation bar, the tab bar, the
+      Mac sidebar and toolbar. It floats above the content, carries the controls,
+      and lets content pass beneath it.
+   2. The content layer (standard materials): grouped cards on a neutral surface.
+      Glass is never used here — the HIG is explicit that a material in the content
+      layer muddies the hierarchy it exists to create.
+   3. Scroll edge effects: the boundary between the two, a blur that fades rather
+      than a hairline that cuts.
+
+   Home's content is scoped to .ax-home so the screens that have not had their
+   turn yet keep their current presentation. The chrome (tab bar, sidebar,
+   toolbar, nav bar) is app-wide because it is the same on every screen.
+   ========================================================================== */
+
+/* -------------------------------------------------------------- materials -- */
+.ax-glass {
+  background: var(--ax-glass-fill);
+  -webkit-backdrop-filter: blur(var(--ax-glass-blur)) saturate(var(--ax-glass-sat));
+  backdrop-filter: blur(var(--ax-glass-blur)) saturate(var(--ax-glass-sat));
+  box-shadow: inset 0 .5px 0 var(--ax-glass-line), inset 0 0 0 .5px var(--ax-glass-edge), var(--ax-shadow-bar);
+}
+
+/* The clear variant, for controls over photos and maps: more of the content
+   shows through, and a dimming layer keeps the label legible when that content
+   is bright (HIG: 35% dark dim behind clear glass over a bright background). */
+.ax-glass-clear {
+  background: color-mix(in srgb, var(--ax-glass-fill) 46%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: inset 0 .5px 0 var(--ax-glass-line), 0 8px 24px -14px rgba(0, 0, 0, .6);
+}
+
+/* A scroll edge effect: the content dissolves under a bar instead of being cut
+   by a rule. One per edge, never stacked. */
+.ax-edge-bottom {
+  position: absolute; inset-inline: 0; bottom: calc(-1 * var(--ax-edge-h, 22px)); height: var(--ax-edge-h, 22px);
+  pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 62%, transparent), transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 12%, transparent);
+  mask-image: linear-gradient(to bottom, #000 12%, transparent);
+}
+
+/* ------------------------------------------------------- iOS nav bar ------- */
+/* A large title that collapses into a glass bar, the way a system app's does:
+   the bar is always there (it holds the trailing action), it only becomes
+   visible glass once the content has moved under it. */
+.ax-nav {
+  position: sticky; top: 0; z-index: 30;
+  --pad: var(--ax-gutter);
+  padding: 22px var(--ax-gutter) 0;
+  margin: 0 calc(-1 * var(--ax-gutter)) 4px;
+  isolation: isolate;
+}
+/* A seasonal decoration (SeasonDeco) draws above the title from a zero-height
+   anchor, the way it did above the old header. */
+.ax-nav > .ax-deco { position: relative; height: 0; z-index: 0; pointer-events: none; }
+.ax-nav > .ax-deco > * { pointer-events: auto; }
+/* The glass is its own layer above the page, not a negative-index pseudo-element:
+   a backdrop filter samples the stacking context it is painted in, and behind an
+   isolated parent it samples nothing and only the tint shows. */
+.ax-nav-bg {
+  position: absolute; inset: 0; z-index: 0; opacity: 0; pointer-events: none;
+  background: var(--ax-bar-fill);
+  -webkit-backdrop-filter: blur(40px) saturate(var(--ax-glass-sat));
+  backdrop-filter: blur(var(--ax-glass-blur)) saturate(var(--ax-glass-sat));
+  box-shadow: inset 0 -.5px 0 var(--ax-glass-edge), 0 1px 0 var(--ax-glass-line);
+  transition: opacity var(--ax-dur-2) var(--ax-spring);
+}
+.ax-nav[data-solid] .ax-nav-bg { opacity: 1; }
+.ax-nav-row, .ax-large-title, .ax-nav > .ax-deco { position: relative; z-index: 1; }
+.ax-nav::after {
+  content: ''; position: absolute; inset-inline: 0; bottom: calc(-1 * var(--ax-edge-h, 20px)); height: var(--ax-edge-h, 20px);
+  pointer-events: none; opacity: 0;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 55%, transparent), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 10%, transparent);
+  mask-image: linear-gradient(to bottom, #000 10%, transparent);
+  transition: opacity var(--ax-dur-2) var(--ax-spring);
+}
+.ax-nav[data-solid]::after { opacity: 1; }
+
+.ax-nav-row {
+  display: flex; align-items: center; gap: 10px;
+  height: var(--ax-nav-h);
+}
+.ax-nav-title {
+  font-family: var(--ax-text);
+  font-size: var(--ax-headline); font-weight: var(--ax-headline-w);
+  letter-spacing: var(--ax-headline-ls); line-height: var(--ax-headline-lh);
+  color: var(--label);
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  opacity: calc(var(--ax-collapse, 0) * 1.4 - .4);
+  transform: translateY(calc((1 - var(--ax-collapse, 0)) * 6px));
+  transition: opacity var(--ax-dur-1) var(--ax-spring), transform var(--ax-dur-1) var(--ax-spring);
+}
+.ax-nav-actions { margin-inline-start: auto; display: flex; align-items: center; gap: 6px; flex: none; }
+
+.ax-large-title {
+  overflow: hidden;
+  height: calc(var(--ax-large-h) * (1 - var(--ax-collapse, 0)));
+  opacity: calc(1 - var(--ax-collapse, 0) * 1.15);
+  transform: translateY(calc(var(--ax-collapse, 0) * -10px)) scale(calc(1 - var(--ax-collapse, 0) * .04));
+  transform-origin: top left;
+  transition: opacity var(--ax-dur-1) var(--ax-spring);
+}
+.ax-large-title h1 {
+  font-family: var(--ax-display);
+  font-size: var(--ax-large-title); font-weight: var(--ax-large-title-w);
+  line-height: var(--ax-large-title-lh); letter-spacing: var(--ax-large-title-ls);
+  color: var(--label); margin: 0; overflow-wrap: break-word;
+}
+.ax-large-title .ax-sub {
+  margin: 2px 0 0; color: var(--label-2);
+  font-size: var(--ax-subhead); font-weight: var(--ax-subhead-w); letter-spacing: var(--ax-subhead-ls);
+}
+
+/* The trailing action: a glass control, the size a system bar item has. */
+.ax-nav-actions .iconbtn,
+.ax-ic-btn {
+  width: 32px; height: 32px; border-radius: var(--ax-r-capsule);
+  display: inline-flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--surface-2) 62%, transparent);
+  color: var(--label);
+  box-shadow: inset 0 .5px 0 var(--ax-glass-line), inset 0 0 0 .5px var(--ax-glass-edge);
+  transition: transform var(--ax-dur-1) var(--ax-spring), background var(--ax-dur-1);
+}
+.ax-nav-actions .iconbtn:active,
+.ax-ic-btn:active { transform: scale(.92); background: var(--surface-3); }
+
+/* ------------------------------------------------------- Home content ----- */
+/* Grouped cards. A card is a surface, not an outline: no border, no drop
+   shadow, one step off the page, and the gap between groups is the grouping. */
+.ax-home .card {
+  background: var(--surface);
+  border: 0;
+  border-radius: var(--ax-r-xl);
+  padding: var(--ax-pad-card);
+  margin-bottom: var(--ax-group-gap);
+  box-shadow: var(--ax-shadow-card);
+}
+.ax-home .card .card-head { gap: 10px; }
+.ax-home .card .card-head-title {
+  font-family: var(--ax-text);
+  font-size: var(--ax-headline); font-weight: var(--ax-headline-w);
+  letter-spacing: var(--ax-headline-ls); line-height: var(--ax-headline-lh);
+  color: var(--label);
+}
+.ax-home .card .card-head-sub { font-size: var(--ax-footnote); letter-spacing: var(--ax-footnote-ls); color: var(--label-2); }
+.ax-home .card h2 {
+  font-family: var(--ax-text);
+  font-size: var(--ax-title-3); font-weight: var(--ax-title-3-w);
+  letter-spacing: var(--ax-title-3-ls); line-height: var(--ax-title-3-lh);
+}
+.ax-home .card .big {
+  font-family: var(--ax-display);
+  font-size: var(--ax-title-1); font-weight: 600;
+  letter-spacing: var(--ax-title-1-ls); line-height: 1.15;
+}
+.ax-home .lbl2 { font-size: var(--ax-footnote); color: var(--label-2); letter-spacing: var(--ax-footnote-ls); }
+.ax-home .ttl {
+  font-family: var(--ax-text);
+  font-size: var(--ax-body); font-weight: var(--ax-body-w);
+  letter-spacing: var(--ax-body-ls); line-height: var(--ax-body-lh);
+}
+.ax-home .small, .ax-home .ss { font-size: var(--ax-footnote); letter-spacing: var(--ax-footnote-ls); }
+.ax-home .muted, .ax-home .dim { color: var(--label-2); }
+
+/* The icon square at the head of a row: concentric with the row it sits in. */
+.ax-home .lrow-i {
+  border-radius: var(--ax-r-inner);
+  width: 38px; height: 38px;
+}
+
+/* A row inside a card: its own surface, one step up, concentric. */
+.ax-home .today-row {
+  border-radius: var(--ax-r-lg);
+  background: color-mix(in srgb, var(--surface-2) 82%, transparent);
+  padding: 12px;
+  transition: transform var(--ax-dur-1) var(--ax-spring), background var(--ax-dur-1);
+}
+.ax-home .today-row:active { transform: scale(var(--ax-press)); background: var(--surface-2); }
+
+/* The week strip: today is the only filled shape, the way a system calendar
+   marks it. Dots stay, they carry meaning. */
+.ax-home .wday { border-radius: var(--ax-r-md); padding-block: 2px; }
+.ax-home .wday .lbl { font-size: var(--ax-caption-2); font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--label-2); }
+.ax-home .wday .num {
+  font-size: var(--ax-callout); font-weight: 500; letter-spacing: var(--ax-callout-ls);
+  font-variant-numeric: tabular-nums;
+}
+.ax-home .wday.today .num {
+  background: var(--acc); color: var(--on-acc);
+  border-radius: var(--ax-r-capsule);
+  min-width: 30px; height: 30px; line-height: 30px;
+  display: inline-block; text-align: center; font-weight: 600;
+}
+
+/* ---------------------------------------------------------- controls ----- */
+.ax-home .btn {
+  border-radius: var(--ax-r-capsule);
+  padding: 13px 20px;
+  font-family: var(--ax-text);
+  font-size: var(--ax-body); font-weight: 600; letter-spacing: var(--ax-body-ls);
+  min-height: 46px;
+  transition: transform var(--ax-dur-1) var(--ax-spring), background var(--ax-dur-1), opacity var(--ax-dur-1);
+}
+.ax-home .btn:active { transform: scale(var(--ax-press)); }
+.ax-home .btn.primary { background: var(--acc); color: var(--on-acc); }
+.ax-home .btn.primary:active { background: var(--acc-2); }
+.ax-home .btn.tinted { background: color-mix(in srgb, var(--acc) 20%, transparent); color: var(--acc-ink); }
+.ax-home .btn.ghost, .ax-home .btn.plain { font-weight: 500; font-size: var(--ax-subhead); }
+.ax-home .btn.sm { min-height: 34px; padding: 6px 14px; font-size: var(--ax-subhead); border-radius: var(--ax-r-capsule); }
+
+/* A tag is a capsule, and a tinted tag is the tint at one fixed strength so two
+   tags of the same meaning never come out different colours. */
+.ax-home .tag {
+  border-radius: var(--ax-r-capsule);
+  padding: 4px 10px;
+  font-size: var(--ax-footnote); font-weight: 500; letter-spacing: var(--ax-footnote-ls);
+}
+.ax-home .tag.acc { background: color-mix(in srgb, var(--acc) 22%, transparent); color: var(--acc-ink); }
+
+/* The bottom scroll edge effect. The tab bar floats, so content passes under it;
+   without a floor the line that happens to land there is cut in half. This strip
+   sits exactly above the capsule and fades content out as it approaches, so the
+   boundary reads as a dissolve rather than a cut. */
+.ax-scrollfloor {
+  position: fixed; inset-inline: 0; z-index: 30; pointer-events: none;
+  bottom: 0;
+  height: calc(var(--ax-tabbar-h) + 14px + var(--sab) + 26px);
+  /* 26px of dissolve above the capsule, then a floor under and below it, so no line
+     of text is ever cut in half at the viewport edge. Below the bar and the
+     back-to-top button, above the content. */
+  background: linear-gradient(to bottom,
+    transparent 0,
+    color-mix(in srgb, var(--bg) 62%, transparent) 26px,
+    color-mix(in srgb, var(--bg) 96%, transparent) 100%);
+}
+
+/* ----------------------------------------------------------- tab bar ----- */
+/* iOS 26/27: the tab bar is a floating capsule of glass, not a full-width slab
+   with a rule on top. It keeps every destination and the centre Start. */
+#tabbar {
+  inset-inline: 12px;
+  /* Clear of the bottom edge and the home-indicator area, never flush with it. */
+  bottom: calc(14px + var(--sab));
+  width: auto;
+  max-width: 460px;
+  margin-inline: auto;
+  height: var(--ax-tabbar-h);
+  padding: 6px 8px;
+  border-radius: var(--ax-r-capsule);
+  border-top: 0;
+  background: var(--ax-bar-fill);
+  -webkit-backdrop-filter: blur(var(--ax-glass-blur)) saturate(var(--ax-glass-sat));
+  backdrop-filter: blur(var(--ax-glass-blur)) saturate(var(--ax-glass-sat));
+  box-shadow: inset 0 .5px 0 var(--ax-glass-line), inset 0 0 0 .5px var(--ax-glass-edge), var(--ax-shadow-float);
+  align-items: center;
+  justify-content: space-between;
+  transition: transform var(--ax-dur-2) var(--ax-spring);
+}
+:root[data-theme="light"] #tabbar { background: var(--ax-bar-fill); }
+#tabbar button {
+  min-height: 50px;
+  font-family: var(--ax-text);
+  font-size: var(--ax-caption-2); font-weight: 500; letter-spacing: var(--ax-caption-2-ls);
+  gap: 2px; padding: 6px 4px;
+  border-radius: var(--ax-r-capsule);
+  color: var(--label-2);
+  transition: color var(--ax-dur-1), background var(--ax-dur-2) var(--ax-spring), transform var(--ax-dur-1) var(--ax-spring);
+}
+#tabbar button:active { transform: scale(.94); }
+#tabbar button .icn { font-size: 1.375rem; --icon-stroke: 1.7; color: currentColor; }
+#tabbar button.on {
+  color: var(--acc-ink);
+  background: color-mix(in srgb, var(--acc) 18%, transparent);
+}
+#tabbar button.on .icn { --icon-stroke: 2; color: inherit; }
+/* Start stays the one prominent control in the bar, now a disc inside the
+   capsule rather than a bump on top of a slab. */
+#tabbar button.start { margin-top: 0; }
+#tabbar button.start .cir {
+  width: 46px; height: 46px;
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--acc) 70%, transparent), inset 0 .5px 0 rgba(255, 255, 255, .28);
+  transition: transform var(--ax-dur-1) var(--ax-spring);
+}
+#tabbar button.start:active .cir { transform: scale(.92); }
+#tabbar button.start .cir .icn { font-size: 1.4375rem; }
+
+/* The page clears the floating bar: its height, the 10 px it sits above the bottom
+   edge, and an 18 px gap, so the last card can scroll clear of it rather than
+   sliding under the capsule. */
+#app { padding-bottom: calc(var(--ax-tabbar-h) + 14px + 18px + var(--sab)); }
+
+/* -------------------------------------------------- macOS 27 window ------- */
+/* The Mac gets the Mac's own structure: an edge-to-edge sidebar with coloured
+   icons, one uniform toolbar across the top of the content, and the content in
+   a column beside it. The phone's bottom bar is not a Mac pattern and goes. */
+.ax-sidebar {
+  position: fixed; inset-block: 0; inset-inline-start: 0; z-index: 40;
+  width: var(--ax-sidebar-w);
+  padding: 10px 10px 12px;
+  display: flex; flex-direction: column; gap: 2px;
+  background: color-mix(in srgb, var(--bg-el) 78%, transparent);
+  -webkit-backdrop-filter: blur(var(--ax-glass-blur)) saturate(var(--ax-glass-sat));
+  backdrop-filter: blur(var(--ax-glass-blur)) saturate(var(--ax-glass-sat));
+  border-inline-end: .5px solid var(--ax-glass-edge);
+  font-family: var(--ax-text);
+}
+.ax-sidebar-group { margin: 8px 8px 4px; font-size: var(--ax-caption-2); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--label-3); }
+.ax-sidebar-item {
+  display: flex; align-items: center; gap: 9px;
+  height: 30px; padding-inline: 9px;
+  border-radius: var(--ax-r-md);
+  font-size: var(--ax-body); font-weight: var(--ax-body-w); letter-spacing: var(--ax-body-ls);
+  color: var(--label);
+  text-align: start;
+  transition: background var(--ax-dur-1), transform var(--ax-dur-1) var(--ax-spring);
+}
+.ax-sidebar-item .icn { font-size: 1.0625rem; --icon-stroke: 1.8; }
+.ax-sidebar-item:active { transform: scale(.985); }
+.ax-sidebar-item[aria-current="page"] {
+  background: color-mix(in srgb, var(--acc) 20%, transparent);
+  color: var(--acc-ink); font-weight: 500;
+}
+.ax-sidebar-item[aria-current="page"] .icn { color: var(--acc-ink); }
+.ax-sidebar-foot { margin-top: auto; padding-top: 8px; border-top: .5px solid var(--ax-glass-edge); }
+
+.ax-toolbar {
+  position: fixed; top: 0; inset-inline-start: var(--ax-sidebar-w); inset-inline-end: 0; z-index: 35;
+  height: var(--ax-toolbar-h);
+  display: flex; align-items: center; gap: 12px;
+  padding-inline: 18px;
+  background: var(--ax-bar-fill);
+  -webkit-backdrop-filter: blur(var(--ax-glass-blur)) saturate(var(--ax-glass-sat));
+  backdrop-filter: blur(var(--ax-glass-blur)) saturate(var(--ax-glass-sat));
+  box-shadow: inset 0 -.5px 0 var(--ax-glass-edge);
+  font-family: var(--ax-text);
+}
+.ax-toolbar-title {
+  font-size: var(--ax-headline); font-weight: var(--ax-headline-w); letter-spacing: var(--ax-headline-ls);
+  color: var(--label);
+}
+.ax-toolbar-actions { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; }
+.ax-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 28px; padding-inline: 12px;
+  border-radius: var(--ax-r-capsule);
+  font-size: var(--ax-subhead); font-weight: 500; letter-spacing: var(--ax-subhead-ls);
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+  color: var(--label);
+  box-shadow: inset 0 .5px 0 var(--ax-glass-line), inset 0 0 0 .5px var(--ax-glass-edge);
+  transition: transform var(--ax-dur-1) var(--ax-spring), background var(--ax-dur-1);
+}
+.ax-btn:active { transform: scale(.97); }
+.ax-btn.primary { background: var(--acc); color: var(--on-acc); box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .24); }
+.ax-btn.primary:active { background: var(--acc-2); }
+
+@media (min-width: 1024px) {
+  #tabbar, .ax-scrollfloor { display: none; }
+  #app {
+    padding-inline-start: var(--ax-sidebar-w);
+    padding-bottom: 48px;
+  }
+  #app .page-in { padding-top: var(--ax-toolbar-h); }
+  /* The Mac window has one content column, a little wider than the phone's. */
+  .ax-home.narrow { max-width: 820px; }
+  /* On the Mac the large title is part of the content, not a collapsing bar:
+     macOS 27 keeps the toolbar for the window and the heading for the page. */
+  .ax-nav { position: static; margin-bottom: 6px; padding-top: 24px; }
+  .ax-nav::before, .ax-nav::after { display: none; }
+  .ax-nav-row { height: auto; min-height: 0; }
+  .ax-nav-title { display: none; }
+  .ax-large-title { height: auto; opacity: 1; transform: none; }
+  .ax-nav-actions { display: none; }   /* Settings lives in the sidebar */
+  /* A Mac button is the size of its label, not the width of the window. */
+  .ax-home .btn { width: auto; align-self: flex-start; min-width: 132px; }
+}
+
+/* ============================================================================
+   The component set (docs/v2/DESIGN-SYSTEM.md §8)
+   ----------------------------------------------------------------------------
+   Controls from the document, built here once. Everything below takes its colour,
+   shape and type from the tokens above; nothing is a one-off.
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- button -- */
+.ax-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 44px; padding: 0 18px;
+  border-radius: var(--ax-r-capsule);
+  font-family: var(--ax-text); font-size: var(--ax-body); font-weight: 600; letter-spacing: var(--ax-body-ls);
+  color: var(--label); background: var(--surface-2);
+  transition: transform var(--ax-dur-1) var(--ax-spring), background var(--ax-dur-1), opacity var(--ax-dur-1);
+}
+.ax-button--small { min-height: 34px; padding: 0 14px; font-size: var(--ax-subhead); font-weight: 500; }
+.ax-button:active { transform: scale(var(--ax-press)); }
+.ax-button:disabled { opacity: .4; }
+.ax-button__icon { font-size: 1.0625rem; --icon-stroke: 1.8; }
+
+/* prominent: the one primary action on a screen, filled with the tint */
+.ax-button--prominent { background: var(--acc); color: var(--on-acc); }
+.ax-button--prominent:active { background: var(--acc-2); }
+/* bordered: the ordinary action, a surface with a hairline */
+.ax-button--bordered { background: color-mix(in srgb, var(--surface-2) 70%, transparent); box-shadow: inset 0 0 0 .5px var(--ax-glass-edge), inset 0 .5px 0 var(--ax-glass-line); }
+/* tinted: the tint at 20%, for a secondary action that belongs to the accent */
+.ax-button--tinted { background: color-mix(in srgb, var(--acc) 20%, transparent); color: var(--acc-ink); }
+/* destructive */
+.ax-button--destructive { background: color-mix(in srgb, var(--red) 18%, transparent); color: var(--red); }
+/* glass: for a control that sits on the functional layer */
+.ax-button--glass { background: var(--ax-glass-fill); -webkit-backdrop-filter: blur(var(--ax-glass-blur)) saturate(var(--ax-glass-sat)); backdrop-filter: blur(var(--ax-glass-blur)) saturate(var(--ax-glass-sat)); box-shadow: inset 0 .5px 0 var(--ax-glass-line), inset 0 0 0 .5px var(--ax-glass-edge); }
+
+/* ----------------------------------------------------------------- group -- */
+.ax-group { margin: 0 0 var(--ax-group-gap); }
+.ax-group__title {
+  margin: 0 0 7px 4px;
+  font-size: var(--ax-footnote); font-weight: 600; letter-spacing: .02em; text-transform: uppercase;
+  color: var(--label-2);
+}
+.ax-group__body {
+  background: var(--surface);
+  border-radius: var(--ax-r-xl);
+  overflow: hidden;
+}
+.ax-group__footer { margin: 7px 4px 0; font-size: var(--ax-footnote); color: var(--label-2); line-height: var(--ax-footnote-lh); }
+
+/* ------------------------------------------------------------------- row -- */
+.ax-row {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  min-height: 44px; padding: 10px var(--ax-pad-card);
+  text-align: start; color: var(--label);
+  background: transparent;
+  font-family: var(--ax-text);
+  position: relative;
+}
+.ax-row + .ax-row::before {
+  content: ''; position: absolute; inset-inline-start: calc(var(--ax-pad-card) + 38px); inset-inline-end: 0; top: 0;
+  height: .5px; background: var(--sep-op, rgba(84,84,88,.34));
+}
+.ax-row:first-child::before { display: none; }
+.ax-row--tappable { transition: background var(--ax-dur-1); }
+.ax-row--tappable:active { background: var(--surface-2); }
+.ax-row:disabled { opacity: .45; }
+.ax-row__glyph {
+  width: 30px; height: 30px; flex: none; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--acc); color: var(--on-acc);
+}
+.ax-row__glyph .icn { font-size: 1rem; --icon-stroke: 1.9; }
+.ax-row__glyph--soft { background: color-mix(in srgb, var(--acc) 20%, transparent); color: var(--acc-ink); }
+.ax-row__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.ax-row__title { font-size: var(--ax-body); letter-spacing: var(--ax-body-ls); line-height: var(--ax-body-lh); }
+.ax-row__subtitle { font-size: var(--ax-footnote); color: var(--label-2); line-height: var(--ax-footnote-lh); }
+.ax-row__value { font-size: var(--ax-body); color: var(--label-2); font-variant-numeric: tabular-nums; }
+.ax-row__chevron { color: var(--label-3); font-size: .9375rem; flex: none; }
+.ax-row__check { color: var(--acc); flex: none; }
+
+/* ------------------------------------------------------------ sectionhead -- */
+.ax-sectionhead { display: flex; align-items: baseline; justify-content: space-between; margin: 22px 4px 10px; }
+.ax-sectionhead h3 { margin: 0; font-size: var(--ax-title-3); font-weight: 600; letter-spacing: var(--ax-title-3-ls); }
+
+/* ---------------------------------------------------------------- switch -- */
+.ax-switch {
+  width: 51px; height: 31px; flex: none; border-radius: var(--ax-r-capsule);
+  background: var(--surface-3, #3a3a3c); position: relative;
+  transition: background var(--ax-dur-2) var(--ax-spring);
+}
+.ax-switch[aria-checked="true"] { background: var(--acc); }
+.ax-switch__knob {
+  position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%;
+  background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.28);
+  transition: transform var(--ax-dur-2) var(--ax-spring);
+}
+.ax-switch[aria-checked="true"] .ax-switch__knob { transform: translateX(20px); }
+
+/* ------------------------------------------------------------- segmented -- */
+.ax-segmented {
+  display: inline-flex; padding: 2px; gap: 2px;
+  background: color-mix(in srgb, var(--surface-2) 80%, transparent);
+  border-radius: var(--ax-r-md);
+}
+.ax-segmented__item {
+  min-height: 28px; padding: 0 12px; border-radius: calc(var(--ax-r-md) - 2px);
+  font-size: var(--ax-subhead); font-weight: 500; color: var(--label);
+  transition: background var(--ax-dur-1), box-shadow var(--ax-dur-1);
+}
+.ax-segmented__item.is-on { background: var(--surface-3, #3a3a3c); box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+
+/* ------------------------------------------------------------------- tag -- */
+.ax-tag {
+  display: inline-flex; align-items: center; min-height: 22px; padding: 0 9px;
+  border-radius: var(--ax-r-capsule);
+  font-size: var(--ax-footnote); font-weight: 500; letter-spacing: var(--ax-footnote-ls);
+}
+.ax-tag--neutral { background: color-mix(in srgb, var(--surface-2) 80%, transparent); color: var(--label-2); }
+.ax-tag--accent { background: color-mix(in srgb, var(--acc) 20%, transparent); color: var(--acc-ink); }
+.ax-tag--done { background: color-mix(in srgb, var(--green) 18%, transparent); color: var(--green); }
+.ax-tag--warn { background: color-mix(in srgb, var(--orange) 18%, transparent); color: var(--orange); }
+
+/* ------------------------------------------------------------------- bar -- */
+.ax-bar { height: 6px; border-radius: var(--ax-r-capsule); background: var(--surface-3, #3a3a3c); overflow: hidden; }
+.ax-bar__fill { display: block; height: 100%; border-radius: inherit; background: var(--acc); transition: width var(--ax-dur-2) var(--ax-spring); }
+.ax-bar.is-indeterminate .ax-bar__fill { width: 35%; animation: ax-bar-slide 1.4s var(--ax-spring) infinite; }
+@keyframes ax-bar-slide { 0% { transform: translateX(-40%) } 100% { transform: translateX(300%) } }
+@media (prefers-reduced-motion: reduce) { .ax-bar.is-indeterminate .ax-bar__fill { animation: none; width: 35%; opacity: .6 } }
+
+/* ---------------------------------------------------------------- search -- */
+.ax-search {
+  display: flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 10px;
+  border-radius: var(--ax-r-md); background: color-mix(in srgb, var(--surface-2) 80%, transparent);
+  color: var(--label-2);
+}
+.ax-search input {
+  flex: 1; min-width: 0; border: 0; background: none; color: var(--label);
+  font-family: var(--ax-text); font-size: var(--ax-body); letter-spacing: var(--ax-body-ls);
+}
+.ax-search input::placeholder { color: var(--label-3); }
+.ax-search input:focus { outline: none; }
+.ax-search input::-webkit-search-cancel-button,
+.ax-search input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+.ax-search:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc) 55%, transparent); }
+.ax-search__icon { font-size: .9375rem; }
+.ax-search__clear { color: var(--label-3); font-size: 1.0625rem; line-height: 1; padding: 4px; }
+
+/* ----------------------------------------------------------------- value -- */
+.ax-value { display: inline-flex; flex-direction: column; gap: 1px; }
+.ax-value__number { font-size: var(--ax-title-1); font-weight: 600; letter-spacing: var(--ax-title-1-ls); font-variant-numeric: tabular-nums; }
+.ax-value__unit { font-size: var(--ax-subhead); font-weight: 400; color: var(--label-2); margin-inline-start: 3px; }
+.ax-value__caption { font-size: var(--ax-footnote); color: var(--label-2); }
+
+/* ----------------------------------------------------------------- empty -- */
+.ax-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 32px 20px; }
+.ax-empty__icon { font-size: 1.75rem; color: var(--label-3); }
+.ax-empty__title { margin: 0; font-size: var(--ax-headline); font-weight: var(--ax-headline-w); }
+.ax-empty__body { margin: 0; font-size: var(--ax-footnote); color: var(--label-2); max-width: 32ch; line-height: var(--ax-footnote-lh); }
+
+/* ============================================================================
+   Component gallery (?kit) — a review surface, not a product screen
+   ========================================================================== */
+.ax-kit {
+  max-width: 860px; margin: 0 auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 24px) var(--ax-gutter) 140px;
+}
+.ax-kit__head { margin-bottom: 18px; }
+.ax-kit__head h1 { margin: 0 0 4px; font-size: var(--ax-large-title); font-weight: 600; letter-spacing: var(--ax-large-title-ls); line-height: var(--ax-large-title-lh); }
+.ax-kit__head p { margin: 0; font-size: var(--ax-footnote); color: var(--label-2); line-height: var(--ax-footnote-lh); }
+.ax-kit__switches { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.ax-kit__switchline { display: inline-flex; align-items: center; gap: 10px; font-size: var(--ax-subhead); }
+.ax-kit__stack { display: flex; flex-direction: column; gap: 10px; }
+.ax-kit__row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 4px 0; }
+.ax-kit__note { margin: 10px 4px 0; font-size: var(--ax-footnote); color: var(--label-2); line-height: var(--ax-footnote-lh); }
+.ax-kit__bar { flex: 1; min-width: 140px; }
+.ax-kit__values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 12px 4px 0; }
+.ax-kit__values .ax-value__number { font-size: var(--ax-title-2); letter-spacing: var(--ax-title-2-ls); }
+.ax-kit__type { padding: 6px var(--ax-pad-card) 10px; }
+.ax-kit__type p { margin: 0; padding: 7px 0; }
+.ax-kit__type p + p { border-top: .5px solid var(--sep-op); }
+.ax-row > .ax-search { flex: 1 1 150px; min-width: 120px; }
+.ax-row > .ax-segmented { flex: none; }
+
+/* The gallery's own Increase Contrast switch. The product does this with
+   @media (prefers-contrast: more) in tokens.css; a class lets the gallery show both
+   without changing an OS setting. Same values, plus stronger secondary text, which is
+   what increased contrast is for on a surface this dark. */
+.ax-kit-contrast {
+  --ax-glass-line: rgba(255, 255, 255, .34);
+  --ax-glass-edge: rgba(255, 255, 255, .22);
+  --label-2: rgba(235, 235, 245, .82);
+  --label-3: rgba(235, 235, 245, .55);
+  --sep-op: rgba(84, 84, 88, .62);
+}
+.ax-kit-contrast[data-theme="light"] {
+  --ax-glass-line: rgba(0, 0, 0, .3);
+  --ax-glass-edge: rgba(0, 0, 0, .22);
+  --label-2: rgba(60, 60, 67, .92);
+  --label-3: rgba(60, 60, 67, .6);
+  --sep-op: rgba(60, 60, 67, .45);
+}
+
+/* ------------------------------------------------------------ sheet ------ */
+.ax-sheet { position: fixed; inset: 0; z-index: 120; display: flex; align-items: flex-end; justify-content: center; }
+.ax-sheet.is-inline { position: static; display: block; }
+.ax-sheet__scrim { position: absolute; inset: 0; background: var(--ax-scrim); }
+.ax-sheet__panel {
+  position: relative; width: 100%; max-width: 560px;
+  background: var(--surface); border-radius: var(--ax-r-xl) var(--ax-r-xl) 0 0;
+  padding: 8px var(--ax-pad-card) calc(14px + var(--sab));
+  box-shadow: var(--ax-shadow-float);
+  max-height: 88vh; overflow: auto;
+}
+.ax-sheet__panel.is-inline { max-height: none; border-radius: var(--ax-r-xl); box-shadow: none; padding-bottom: 14px; }
+.ax-sheet__grabber { display: block; width: 36px; height: 5px; border-radius: 3px; margin: 0 auto 8px; background: var(--label-3); }
+.ax-sheet__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 4px 0 10px; }
+.ax-sheet__head h2 { margin: 0; font-size: var(--ax-headline); font-weight: var(--ax-headline-w); letter-spacing: var(--ax-headline-ls); }
+.ax-sheet__head p { margin: 3px 0 0; font-size: var(--ax-footnote); color: var(--label-2); }
+.ax-sheet__close { width: 30px; height: 30px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; background: var(--surface-2); color: var(--label-2); }
+.ax-sheet__body { display: flex; flex-direction: column; gap: 12px; }
+.ax-sheet__actions { display: flex; gap: 10px; padding-top: 14px; }
+.ax-sheet__actions > * { flex: 1; }
+
+/* ------------------------------------------------------------ alert ------ */
+.ax-alert { position: fixed; inset: 0; z-index: 130; display: flex; align-items: center; justify-content: center; background: var(--ax-scrim); padding: 24px; }
+.ax-alert.is-inline { position: static; background: none; padding: 0; }
+.ax-alert__panel { width: 100%; max-width: 300px; background: var(--surface); border-radius: var(--ax-r-lg); padding: 20px 18px 16px; text-align: center; box-shadow: var(--ax-shadow-float); }
+.ax-alert__panel h2 { margin: 0 0 6px; font-size: var(--ax-headline); font-weight: var(--ax-headline-w); letter-spacing: var(--ax-headline-ls); }
+.ax-alert__panel p { margin: 0 0 16px; font-size: var(--ax-footnote); color: var(--label-2); line-height: var(--ax-footnote-lh); }
+.ax-alert__actions { display: flex; gap: 10px; }
+.ax-alert__actions > * { flex: 1; }
+
+/* ------------------------------------------------------------- menu ------ */
+.ax-menu {
+  display: inline-flex; flex-direction: column; min-width: 200px; padding: 5px;
+  background: var(--surface); border-radius: var(--ax-r-md); box-shadow: var(--ax-shadow-float);
+  box-shadow: var(--ax-shadow-float), inset 0 0 0 .5px var(--sep-op);
+}
+.ax-menu.is-inline { display: flex; }
+.ax-menu__item { display: flex; align-items: center; gap: 9px; min-height: 38px; padding: 0 10px; border-radius: var(--ax-r-sm); font-size: var(--ax-body); letter-spacing: var(--ax-body-ls); color: var(--label); text-align: start; }
+.ax-menu__item:active { background: var(--surface-2); }
+.ax-menu__item:disabled { opacity: .4; }
+.ax-menu__item.is-destructive { color: var(--red); }
+.ax-menu__label { flex: 1; }
+.ax-menu__icon { color: var(--label-2); font-size: 1rem; }
+.ax-menu__item.is-destructive .ax-menu__icon { color: inherit; }
+.ax-menu__check { color: var(--acc); flex: none; }
+
+/* ----------------------------------------------------------- picker ------ */
+.ax-picker { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 10px; border-radius: var(--ax-r-sm); background: color-mix(in srgb, var(--surface-2) 80%, transparent); color: var(--label); font-size: var(--ax-subhead); }
+.ax-picker__label { color: var(--label-2); }
+.ax-picker__value { font-variant-numeric: tabular-nums; }
+.ax-picker__chevrons { color: var(--label-3); font-size: .8125rem; }
+
+/* ----------------------------------------------------------- slider ------ */
+.ax-slider { display: flex; align-items: center; gap: 12px; width: 100%; }
+.ax-slider input[type="range"] {
+  -webkit-appearance: none; appearance: none; flex: 1; height: 4px; border-radius: 2px;
+  background: linear-gradient(to right, var(--acc) 0 var(--ax-slider-pct, 50%), var(--surface-3, #3a3a3c) var(--ax-slider-pct, 50%) 100%);
+}
+.ax-slider input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .32), 0 0 0 .5px rgba(0, 0, 0, .06);
+}
+.ax-slider__value { min-width: 3.5ch; text-align: end; font-size: var(--ax-body); font-variant-numeric: tabular-nums; color: var(--label-2); }
+
+/* ---------------------------------------------------------- stepper ------ */
+.ax-stepper { display: inline-flex; align-items: center; background: color-mix(in srgb, var(--surface-2) 80%, transparent); border-radius: var(--ax-r-sm); overflow: hidden; }
+.ax-stepper button { width: 38px; height: 34px; display: inline-flex; align-items: center; justify-content: center; color: var(--label); }
+.ax-stepper button:active { background: var(--surface-3, #3a3a3c); }
+.ax-stepper button:disabled { opacity: .35; }
+.ax-stepper__value { min-width: 44px; text-align: center; font-size: var(--ax-body); font-variant-numeric: tabular-nums; }
+.ax-stepper__unit { font-size: var(--ax-footnote); color: var(--label-2); margin-inline-start: 2px; }
+
+/* -------------------------------------------------------- date field ----- */
+.ax-datefield { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 10px; border-radius: var(--ax-r-sm); background: color-mix(in srgb, var(--surface-2) 80%, transparent); }
+.ax-datefield__label { font-size: var(--ax-subhead); color: var(--label-2); }
+.ax-datefield input { border: 0; background: none; color: var(--label); font-family: var(--ax-text); font-size: var(--ax-subhead); font-variant-numeric: tabular-nums; }
+.ax-datefield input::-webkit-calendar-picker-indicator { opacity: 0; position: absolute; }
+.ax-datefield__icon { color: var(--label-3); font-size: .9375rem; }
+
+/* ---------------------------------------------------------- spinner ------ */
+.ax-spinner { display: inline-flex; }
+.ax-spinner__ring {
+  width: 20px; height: 20px; border-radius: 50%;
+  border: 2.5px solid color-mix(in srgb, var(--label-3) 55%, transparent);
+  border-top-color: var(--label-2);
+  animation: ax-spin .9s linear infinite;
+}
+@keyframes ax-spin { to { transform: rotate(360deg) } }
+@media (prefers-reduced-motion: reduce) { .ax-spinner__ring { animation: none; border-top-color: var(--label-2); } }
+
+/* --------------------------------------------------------- skeleton ------ */
+.ax-skeleton { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.ax-skeleton__line { display: block; background: color-mix(in srgb, var(--surface-2) 90%, transparent); animation: ax-shimmer 1.6s ease-in-out infinite; }
+@keyframes ax-shimmer { 0%, 100% { opacity: .55 } 50% { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { .ax-skeleton__line { animation: none; opacity: .8 } }
+
+/* ------------------------------------------------------- chart frame ----- */
+.ax-chart { display: flex; flex-direction: column; gap: 10px; padding: var(--ax-pad-card); background: var(--surface); border-radius: var(--ax-r-xl); }
+.ax-chart__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.ax-chart__head h3 { margin: 0; font-size: var(--ax-subhead); font-weight: 500; color: var(--label-2); letter-spacing: var(--ax-subhead-ls); }
+.ax-chart__plot { position: relative; height: 108px; border-radius: var(--ax-r-sm); }
+.ax-chart__plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ax-chart__axis { display: flex; justify-content: space-between; font-size: var(--ax-caption-1); color: var(--label-3); font-variant-numeric: tabular-nums; }
+.ax-chart__caption { margin: 0; font-size: var(--ax-footnote); color: var(--label-2); line-height: var(--ax-footnote-lh); }
+
+/* ------------------------------------------------- gallery preview bar --- */
+.ax-kit__preview { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding: 12px 14px; margin: 0 0 6px; background: var(--surface); border-radius: var(--ax-r-lg); }
+.ax-kit__preview .ax-kit__plabel { font-size: var(--ax-footnote); color: var(--label-2); }
+.ax-kit__pgroup { display: inline-flex; align-items: center; gap: 8px; }
+.ax-kit__demo { display: flex; flex-direction: column; gap: 12px; }
+.ax-kit__loadcard { padding: var(--ax-pad-card); background: var(--surface); border-radius: var(--ax-r-xl); }
+
+/* --------------------------------------------------- pushed page toolbar -- */
+.ax-pushedbar {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 44px; padding: 4px 0;
+}
+.ax-pushedbar__back { display: inline-flex; align-items: center; gap: 2px; min-height: 34px; padding: 0 10px 0 4px; border-radius: var(--ax-r-capsule); color: var(--acc-ink); font-size: var(--ax-body); }
+.ax-pushedbar__back:active { background: color-mix(in srgb, var(--acc) 16%, transparent); }
+.ax-pushedbar__back .icn { font-size: 1.125rem; --icon-stroke: 2.2; }
+.ax-pushedbar__title { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.ax-pushedbar__title span { font-size: var(--ax-headline); font-weight: var(--ax-headline-w); letter-spacing: var(--ax-headline-ls); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ax-pushedbar__title small { font-size: var(--ax-footnote); color: var(--label-2); }
+.ax-pushedbar__action { flex: none; }
+
+/* ---------------------------------------------------------- action sheet -- */
+.ax-actionsheet { position: fixed; inset: 0; z-index: 120; display: flex; align-items: flex-end; justify-content: center; }
+.ax-actionsheet.is-inline { position: static; display: block; }
+.ax-actionsheet__scrim { position: absolute; inset: 0; background: var(--ax-scrim); }
+.ax-actionsheet__panel { position: relative; width: 100%; max-width: 560px; padding: 0 10px calc(10px + var(--sab)); }
+.ax-actionsheet__panel.is-inline { max-width: none; padding: 0; }
+.ax-actionsheet__title { margin: 0 6px 6px; font-size: var(--ax-footnote); color: var(--label-2); text-align: center; }
+.ax-actionsheet__list { background: color-mix(in srgb, var(--surface) 92%, transparent); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-radius: var(--ax-r-lg); overflow: hidden; }
+.ax-actionsheet__item { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; padding: 0 14px; color: var(--acc-ink); font-size: var(--ax-body); letter-spacing: var(--ax-body-ls); position: relative; }
+.ax-actionsheet__item + .ax-actionsheet__item::before { content: ''; position: absolute; inset-inline: 0; top: 0; height: .5px; background: var(--sep-op); }
+.ax-actionsheet__item:active { background: var(--surface-2); }
+.ax-actionsheet__item:disabled { opacity: .4; }
+.ax-actionsheet__item.is-destructive { color: var(--red); }
+.ax-actionsheet__cancel { width: 100%; min-height: 52px; margin-top: 8px; border-radius: var(--ax-r-lg); background: var(--surface); color: var(--acc-ink); font-size: var(--ax-body); font-weight: 600; }
+.ax-actionsheet.is-inline .ax-actionsheet__cancel { background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
+
+/* --------------------------------------------------------------- set row -- */
+.ax-setrow { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px var(--ax-pad-card); }
+.ax-setrow + .ax-setrow { box-shadow: inset 0 .5px 0 var(--sep-op); }
+.ax-setrow__index { width: 22px; flex: none; font-size: var(--ax-footnote); color: var(--label-3); font-variant-numeric: tabular-nums; }
+.ax-setrow.is-done .ax-setrow__index { color: var(--acc-ink); }
+.ax-setrow__data { flex: 1; display: flex; align-items: baseline; gap: 6px; min-width: 0; text-align: start; color: var(--label); }
+.ax-setrow__weight { font-size: var(--ax-body); font-variant-numeric: tabular-nums; }
+.ax-setrow__weight small { font-size: var(--ax-footnote); color: var(--label-2); margin-inline-start: 3px; }
+.ax-setrow__times { color: var(--label-3); font-size: var(--ax-footnote); }
+.ax-setrow__reps { font-size: var(--ax-body); font-variant-numeric: tabular-nums; }
+.ax-setrow__note { margin-inline-start: auto; font-size: var(--ax-footnote); color: var(--label-2); }
+.ax-setrow__check { width: 32px; height: 32px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--label-3) 70%, transparent); }
+.ax-setrow__check .icn { font-size: .9375rem; --icon-stroke: 2.4; }
+.ax-setrow__check.is-on { background: var(--acc); color: var(--on-acc); box-shadow: none; }
+.ax-setrow.is-done .ax-setrow__weight, .ax-setrow.is-done .ax-setrow__reps { color: var(--label-2); }
+
+/* ---------------------------------------------------------- workout card -- */
+.ax-workoutcard { display: flex; align-items: center; gap: 12px; padding: 12px var(--ax-pad-card); background: var(--surface); border-radius: var(--ax-r-xl); }
+.ax-workoutcard__glyph { width: 38px; height: 38px; flex: none; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; background: var(--acc); color: var(--on-acc); }
+.ax-workoutcard__glyph .icn { font-size: 1.125rem; --icon-stroke: 1.9; }
+.ax-workoutcard__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ax-workoutcard__title { font-size: var(--ax-headline); font-weight: var(--ax-headline-w); letter-spacing: var(--ax-headline-ls); }
+.ax-workoutcard__meta { font-size: var(--ax-footnote); color: var(--label-2); }
+.ax-workoutcard__bar { display: block; padding-top: 4px; }
+
+/* ------------------------------------------------------------ rest timer -- */
+.ax-resttimer { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px var(--ax-pad-card); background: var(--surface); border-radius: var(--ax-r-xl); }
+.ax-resttimer__label { font-size: var(--ax-footnote); color: var(--label-2); letter-spacing: .04em; text-transform: uppercase; }
+.ax-resttimer__time { font-size: 44px; line-height: 1; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.ax-resttimer__bar { display: block; width: 100%; max-width: 220px; padding-top: 4px; }
+.ax-resttimer__actions { display: flex; gap: 8px; padding-top: 4px; }
+
+/* ------------------------------------------------------------- gallery ----- */
+.ax-kit__domain { display: flex; flex-direction: column; gap: 12px; }
+
+/* ------------------------------------------------------------ a plain page -- */
+/* A V2 screen that is not one of the tab bar's own: its own margin, its own title,
+   and the same column the gallery uses. The tab screens carry the collapsing nav
+   bar instead. */
+.ax-page {
+  max-width: 860px; margin: 0 auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 20px) var(--ax-gutter) 40px;
+}
+.ax-page > h1 {
+  margin: 0 0 12px;
+  font-size: var(--ax-large-title); font-weight: 600;
+  letter-spacing: var(--ax-large-title-ls); line-height: var(--ax-large-title-lh);
+}
+.ax-searchwrap { margin-bottom: 16px; }
+
+/* ----------------------------------------------------------- start menu --- */
+/* The sheet the middle control opens: two kinds of session, then the activity list. */
+.ax-startmenu { padding: 2px 0 6px; }
+.ax-startmenu__title { margin: 0 0 10px; font-size: var(--ax-headline); font-weight: var(--ax-headline-w); letter-spacing: var(--ax-headline-ls); }
+.ax-startmenu__choice {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px;
+  padding: 10px 14px; margin-bottom: 8px; text-align: start;
+  background: var(--surface-2); border-radius: var(--ax-r-lg); color: var(--label);
+}
+.ax-startmenu__choice:active { background: var(--surface-3, #3a3a3c); }
+.ax-startmenu__glyph {
+  width: 38px; height: 38px; flex: none; border-radius: 11px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--acc); color: var(--on-acc);
+}
+.ax-startmenu__glyph--alt { background: color-mix(in srgb, var(--acc) 20%, transparent); color: var(--acc-ink); }
+.ax-startmenu__glyph .icn { font-size: 1.125rem; --icon-stroke: 1.9; }
+.ax-startmenu__text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ax-startmenu__text b { font-size: var(--ax-headline); font-weight: var(--ax-headline-w); letter-spacing: var(--ax-headline-ls); }
+.ax-startmenu__text small { font-size: var(--ax-footnote); color: var(--label-2); }
+.ax-startmenu__chevron { color: var(--label-3); font-size: .9375rem; flex: none; }
+.ax-startmenu__list { background: var(--surface-2); border-radius: var(--ax-r-lg); overflow: hidden; }
+.ax-startmenu__list .ax-row__title { font-size: var(--ax-body); }
+.ax-startmenu__more { display: block; width: 100%; min-height: 44px; margin-top: 8px; color: var(--acc-ink); font-size: var(--ax-body); }
+
+/* ------------------------------------------------------ universal search --- */
+/* One control everywhere: a magnifier in the header that expands into a full-width field
+   and collapses when dismissed. It covers the page rather than living inside the header,
+   so the same field and the same results are what every page shows. */
+.ax-searchoverlay {
+  position: fixed; inset: 0; z-index: 200;
+  display: flex; flex-direction: column;
+  background: var(--bg);
+  animation: ax-search-in var(--ax-dur-2) var(--ax-spring);
+}
+@keyframes ax-search-in { from { opacity: 0; transform: translateY(-10px) } to { opacity: 1; transform: none } }
+@media (prefers-reduced-motion: reduce) { .ax-searchoverlay { animation: none } }
+
+.ax-searchbar {
+  display: flex; align-items: center; gap: 10px;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) var(--ax-gutter) 10px;
+}
+.ax-searchbar .ax-search { flex: 1; min-width: 0; min-height: 40px; }
+.ax-searchbar__cancel {
+  flex: none; min-height: 40px; padding: 0 2px;
+  color: var(--acc-ink); font-size: var(--ax-body); letter-spacing: var(--ax-body-ls);
+}
+.ax-searchoverlay__body {
+  flex: 1; overflow-y: auto;
+  padding: 4px var(--ax-gutter) calc(24px + var(--sab));
+}

@@ -32,6 +32,17 @@ it('widget links start through the preview-aware start', () => {
   expect(widgetLinkDeps().start).toBe(startOrPreview)
 })
 
+// The widget now writes fitnessunified://; the older opengym:// links still come through the same
+// path, which is what every widget already on a home screen carries.
+it('a start link works under either scheme', () => {
+  for (const scheme of ['fitnessunified', 'opengym']) {
+    useStore.setState(st => ({ ...st, S: { ...st.S, active: null } }))
+    link(scheme + '://start?r=push')
+    expect(useStore.getState().S.active, scheme).toBeTruthy()
+    useStore.setState(st => ({ ...st, S: { ...st.S, active: null } }))
+  }
+})
+
 it('with Preview before starting on, a widget start opens the preview and starts nothing', () => {
   setPreview(true)
   link('opengym://start?r=push')
