@@ -83,6 +83,12 @@ download is.
 Pro is the sharpest: it carries openGym HD's 360 px animated WebP clips, and at 748.6 MB it is
 the heaviest of the three.
 
+**Leave room on the phone.** Installing needs roughly the APK's own size again, free, while the
+system unpacks it: about 250 MB for lite and about 1.6 GB for pro. Without it Android refuses the
+install with "There was a problem while parsing the package", which reads like a corrupt download
+and is not one. If that message appears and the phone is short of space, free some and install
+again, or take lite, which is the same app with lighter animations.
+
 **These links need a GitHub account with access to this repository.** The repository is
 private, so a download link only works when you are signed in; it returns 404 for anyone else.
 Nothing here is public. The release page is
